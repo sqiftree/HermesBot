@@ -1,0 +1,24 @@
+[project]
+name = "hermes-tele"
+version = "0.1.0"
+description = "Hermes Agent Telegram Bot Bridge for WSL2 Ubuntu with multi-provider model switching"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "python-telegram-bot[job-queue]>=21.0",
+    "python-dotenv>=1.0",
+    "httpx[http2]>=0.27",
+    "pyyaml>=6.0",
+    "pillow>=10.0",
+    "faster-whisper>=1.0",
+    "av<14",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

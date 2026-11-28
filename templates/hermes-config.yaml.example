@@ -1,0 +1,27 @@
+# Contoh konfigurasi Hermes Agent di WSL2 Ubuntu
+# Disimpan di ~/.hermes/config.yaml
+
+model:
+  provider: antigravity-subscription-directsdk
+  default: gemini-3.8-flash
+
+# Isolasi eksekusi terminal & file agar selalu bekerja di ruang WSL Ubuntu
+terminal:
+  backend: local
+  cwd: "~/hermes-workspace"
+
+# Provider tambahan (OpenRouter & Antigravity didukung bawaan; NVIDIA NIM pakai OpenAI-compatible)
+providers:
+  nvidia:
+    base_url: "https://integrate.api.nvidia.com/v1"
+    api_mode: "chat_completions"
+    api_key_env: "NVIDIA_API_KEY"
+
+# Gateway & OpenAI-compatible API Server (untuk Telegram Bridge & Hermes Desktop Windows)
+gateway:
+  enabled: true
+
+api_server:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8642

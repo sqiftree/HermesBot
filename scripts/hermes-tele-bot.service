@@ -1,0 +1,16 @@
+[Unit]
+Description=Hermes-Tele Telegram Bot Bridge (WSL2 Ubuntu)
+After=network-online.target hermes-gateway.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/vic/Hermes-Tele
+Environment=PYTHONUNBUFFERED=1
+Environment=PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0
+ExecStart=/home/vic/Hermes-Tele/run.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

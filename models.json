@@ -1,0 +1,66 @@
+[
+  {
+    "key": "antigravity:gemini-3.8-flash",
+    "label": "⚡ Gemini 3.8 Flash (Pro Jio / Antigravity)",
+    "provider": "antigravity-subscription-directsdk",
+    "model": "gemini-3.8-flash",
+    "env_key": null,
+    "default": true
+  },
+  {
+    "key": "antigravity:gemini-4-hydrogen",
+    "label": "🚀 Gemini 4 Hydrogen (Pro Jio / Antigravity)",
+    "provider": "antigravity-subscription-directsdk",
+    "model": "gemini-4-hydrogen",
+    "env_key": null,
+    "default": false
+  },
+  {
+    "key": "openrouter:deepseek/deepseek-v4-flash:free",
+    "label": "🐋 DeepSeek V4 Flash (OpenRouter Free)",
+    "provider": "openrouter",
+    "model": "deepseek/deepseek-v4-flash:free",
+    "env_key": "OPENROUTER_API_KEY",
+    "default": false
+  },
+  {
+    "key": "openrouter:deepseek/deepseek-r1:free",
+    "label": "🧠 DeepSeek R1 (OpenRouter Free)",
+    "provider": "openrouter",
+    "model": "deepseek/deepseek-r1:free",
+    "env_key": "OPENROUTER_API_KEY",
+    "default": false
+  },
+  {
+    "key": "openrouter:moonshot/kimi-k3:free",
+    "label": "🌙 Kimi K3 (OpenRouter Free)",
+    "provider": "openrouter",
+    "model": "moonshot/kimi-k3:free",
+    "env_key": "OPENROUTER_API_KEY",
+    "default": false
+  },
+  {
+    "key": "openrouter:openrouter/free",
+    "label": "🎲 OpenRouter Auto Free (Tool-Ready)",
+    "provider": "openrouter",
+    "model": "openrouter/free",
+    "env_key": "OPENROUTER_API_KEY",
+    "default": false
+  },
+  {
+    "key": "nvidia:deepseek-ai/deepseek-v3.2",
+    "label": "🟢 DeepSeek V3.2 (NVIDIA NIM Free)",
+    "provider": "nvidia",
+    "model": "deepseek-ai/deepseek-v3.2",
+    "env_key": "NVIDIA_API_KEY",
+    "default": false
+  },
+  {
+    "key": "nvidia:moonshotai/kimi-k2-instruct",
+    "label": "🟢 Kimi K2 (NVIDIA NIM Free)",
+    "provider": "nvidia",
+    "model": "moonshotai/kimi-k2-instruct",
+    "env_key": "NVIDIA_API_KEY",
+    "default": false
+  }
+]

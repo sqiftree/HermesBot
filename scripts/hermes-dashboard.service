@@ -1,0 +1,15 @@
+[Unit]
+Description=Hermes Agent WSL2 Dashboard Backend (Port 9120)
+After=network-online.target hermes-gateway.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/vic/Hermes-Tele
+Environment=PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/vic/Hermes-Tele/scripts/start_wsl_dashboard.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
