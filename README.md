@@ -1,4 +1,4 @@
-# Hermes-Tele — Hermes Agent + Telegram Bot Bridge (WSL2 Ubuntu)
+# HermesBot: Hermes Agent + Telegram Bot Bridge (WSL2 Ubuntu)
 
 Bridge Telegram dua arah untuk **Nous Research Hermes Agent** di **Ubuntu WSL2**, terinspirasi dari [`fritzuu/agy-telegrambot`](https://github.com/fritzuu/agy-telegrambot) dan dirancang agar **Hermes Desktop Windows** maupun **Telegram Bot** bekerja pada ruang isolasi WSL2 yang sama (`~/hermes-workspace`).
 
