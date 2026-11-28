@@ -1251,6 +1251,19 @@ async def handle_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 @check_auth
+async def unknown_command_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message or not update.message.text:
+        return
+    cmd = update.message.text.strip().split()[0]
+    await update.message.reply_text(
+        f"⚠️ Perintah <code>{html.escape(cmd)}</code> belum tersedia atau tidak dikenali.\n\n"
+        "• Ketik /help atau /menu untuk melihat daftar command.\n"
+        "• Kirim pesan biasa (tanpa awalan <code>/</code>) untuk langsung berdialog dengan Hermes AI.",
+        parse_mode="HTML",
+    )
+
+
+@check_auth
 async def handle_photo_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.photo:
         return
@@ -1410,6 +1423,7 @@ def main():
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, handle_voice_message))
     app.add_handler(MessageHandler(filters.PHOTO, handle_photo_message))
     app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), handle_text_message))
+    app.add_handler(MessageHandler(filters.COMMAND, unknown_command_handler))
 
     print("Hermes-Tele Bot berjalan di WSL2 Ubuntu. Tekan Ctrl+C untuk berhenti.")
     app.run_polling()
