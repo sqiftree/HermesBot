@@ -80,15 +80,18 @@ Hermes memiliki native tool `delegate_task` yang mampu melahirkan subagent mandi
     max_concurrent_children: 3
   ```
 
-### 2. Multi-Model Fallback Chain Otomatis
-Jika model utama mengalami rate-limiting atau kendala koneksi, Hermes secara otomatis mengalihkan request ke model cadangan tanpa interupsi manual:
+### 2. Multi-Model Fallback Chain (Free Tiers Active)
+Jika Gemini utama mengalami rate-limiting atau kendala koneksi, Hermes secara otomatis beralih ke rantai model cadangan free-tier tanpa menghentikan sesi obrolan:
 ```bash
-# Cek rantai fallback aktif
+# Cek status kesiapan rantai fallback
 hermes fallback list
-
-# Tambah provider/model cadangan
-hermes fallback add --provider antigravity-subscription-directsdk --model gemini-4-hydrogen
+hermes fallback check
 ```
+**Urutan rantai fallback aktif saat ini:**
+1. `gemini-3.8-flash` (Primary - Google DirectSDK)
+2. `openrouter / deepseek/deepseek-r1:free` (Fallback #1 - Reasoning)
+3. `openrouter / openrouter/free` (Fallback #2 - Tool-Ready Auto Free)
+4. `openrouter / moonshot/kimi-k3:free` (Fallback #3 - Long Context)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
