@@ -1,10 +1,10 @@
-# 🤖 Hermes-Tele (Telegram Bot & Desktop Bridge)
+# 🤖 HermesBot (Telegram & Desktop WSL2 Bridge)
 
-Panduan lengkap integrasi **Telegram** dengan **Hermes Agent** di WSL2 Ubuntu, terhubung secara sinkron dan real-time ke **Hermes Desktop Windows**.
+Integrasi sinkron dan real-time antara **Telegram** dengan **Hermes Agent** di WSL2 Ubuntu, terhubung langsung ke **Hermes Desktop Windows**.
 
 ---
 
-## 📐 Arsitektur Sistem
+## 📐 Arsitektur Sistem Real-Time
 
 ```text
 ┌────────────────────────────────────────────────────────┐
@@ -36,100 +36,104 @@ Panduan lengkap integrasi **Telegram** dengan **Hermes Agent** di WSL2 Ubuntu, t
 
 ---
 
-## 🌟 Dua Mode Menghubungkan Telegram ke Hermes
+## 📁 Struktur Direktori Repositori
 
-Repo ini mendukung dua pendekatan integrasi Telegram:
+```text
+HermesBot/
+├── README.md                     # Panduan komprehensif setup & operasional
+├── scripts/
+│   ├── hermes-gateway.service       # Service systemd untuk Telegram Gateway
+│   ├── hermes-dashboard.service     # Service systemd untuk Dashboard Backend (:9120)
+│   ├── install_systemd_services.sh  # Script instalasi & aktivasi autostart service
+│   ├── start_wsl_dashboard.sh       # Runner manual dashboard backend
+│   ├── launch_hermes_desktop_wsl.ps1# Launcher helper untuk Windows PowerShell
+│   ├── setup_wsl_hermes.sh          # Setup otomatis environment WSL2
+│   └── capture_screen.sh           # Helper screenshot desktop Windows dari WSL
+└── legacy/                      # Arsip riset custom Python bot bridge (bot.py, tests, dll)
+```
 
-### 1. Mode Native Gateway (`hermes gateway`) — *Direkomendasikan*
-- Menggunakan integrasi platform resmi Hermes.
-- **Keunggulan:** Seluruh chat Telegram masuk ke satu sesi kontinu di Hermes Desktop di bawah section **`TELEGRAM`** (lengkap dengan icon Telegram, bukan terpisah-pisah di `API`).
-- **Fitur:** Dukungan penuh tool-calling, inline media, persistent memory, dan auto-sync ke Desktop.
-
-### 2. Mode Custom Python Bridge (`bot.py`)
-- Menggunakan script Python mandiri yang berkomunikasi via REST API Server (`127.0.0.1:8642`).
-- **Keunggulan:** Cocok jika membutuhkan custom logic, custom command handler (`/ping`, `/gateway`), atau pesan fallback interaktif.
+> **Catatan Riset:** Seluruh riset script custom bridge (`bot.py`, `models.json`, `run.sh`, `tests/`) tersimpan aman di folder **`legacy/`** dan di riwayat Git. Repositori utama kini difokuskan pada mode real-time native yang terbukti jauh lebih rapi, stabil, dan tersinkronisasi langsung ke Desktop.
 
 ---
 
 ## 🔌 Pembagian Port Penting (WSL2 ↔ Windows)
 
-Supaya koneksi tidak bentrok dan berjalan mulus:
-
 | Port | Komponen | Fungsi |
 |---|---|---|
 | **`9120`** | **Dashboard Backend (WSL2)** | Endpoint yang dimasukkan ke **Hermes Desktop Windows** (*Settings → Gateways → Remote gateway*). Diset `9120` agar tidak bentrok dengan port default `9119` lokal Windows. |
-| **`8642`** | **Hermes API Server (WSL2)** | Port REST API (OpenAI-compatible) untuk script bridge atau integrasi aplikasi pihak ketiga. |
+| **`8642`** | **Hermes API Server (WSL2)** | Port REST API Server internal Hermes. |
 
 ---
 
-## 🎮 Panduan Perintah Chat & Manajemen Sesi
+## 🧠 Pilihan Model AI Tanpa OpenRouter (Direct SDK & Free Tiers)
 
-Saat mengobrol dengan Hermes di Telegram, kamu bisa menggunakan perintah-perintah berikut:
+Kamu tidak wajib memakai OpenRouter jika ingin model yang cepat, gratis, atau tanpa perantara:
+
+1. **Antigravity Subscription DirectSDK (Google AI Pro Jio)**
+   - Langsung terhubung ke model unggulan Google tanpa batasan router pihak ketiga.
+   - Pilihan model: `gemini-3.8-flash` (cepat, hemat token, reasoning cerdas), `gemini-4-hydrogen` (kapasitas logika berat & coding mendalam).
+   - Setup: Cukup jalankan `agy` di terminal WSL2 dan login sekali dengan browser.
+
+2. **Groq / Cerebras (Kecepatan Ekstrem)**
+   - Memberikan inferensi kilat (ratusan token/detik) dengan API key gratis.
+   - Setup: `hermes model set groq/<model-name>` atau `cerebras/<model-name>`.
+
+3. **NVIDIA NIM (Free Developer Tier)**
+   - Akses gratis ke model open-weights kelas atas (DeepSeek V3.2, Kimi K2) langsung dari infrastruktur NVIDIA.
+   - Setup: Daftarkan API key di `~/.hermes/.env` (`NVIDIA_API_KEY=...`).
+
+4. **Ollama Lokal**
+   - 100% offline di mesin lokal tanpa koneksi internet luar.
+   - Setup: `hermes model set ollama/<model-name>`.
+
+---
+
+## 🎮 Manajemen Sesi & Ganti Model di Telegram
 
 ### 1. Manajemen Sesi
-- **`/new`** (atau **`/reset`**): Memulai sesi percakapan baru yang fresh dan bersih (context history di-reset, tapi persistent memory/skills tetap tersimpan).
-- **`/status`**: Melihat model aktif, token usage, sisa context window, dan direktori kerja agent.
+- **`/new`** (atau **`/reset`**): Memulai sesi obrolan baru yang bersih (*fresh context window*). File memori dan skills tetap tersimpan utuh.
+- **`/status`**: Cek model aktif, penggunaan token, dan status agent.
 
 ### 2. Mengganti Model AI
-- **`/model`**: Memunculkan daftar model yang terkonfigurasi dengan tombol interaktif untuk memilih.
-- **`/model <nama-model>`**: Mengganti model aktif untuk sesi saat ini (contoh: `/model gemini-2.5-flash`, `/model gpt-4o`, `/model claude-3-5-sonnet`).
-- **`/model <nama-model> --global`**: Mengganti model aktif sekaligus menyimpannya sebagai default permanen di `config.yaml`.
+- **`/model`**: Membuka menu pemilihan model interaktif dengan tombol Telegram.
+- **`/model <nama-model>`**: Mengganti model aktif untuk sesi saat ini.
+- **`/model <nama-model> --global`**: Mengganti model sekaligus menyimpannya sebagai default di `config.yaml`.
 
-> **Catatan Penting:** Perintah `/model` memiliki proteksi `busy_policy: reject`. Jika agent **sedang aktif memproses pesan atau menjalankan tools**, kirim **`/stop`** terlebih dahulu untuk membatalkan proses, baru kemudian ganti model.
-
-### 3. Kontrol Eksekusi
-- **`/stop`**: Membatalkan perintah, tool call, atau loop eksekusi yang sedang berjalan di background.
-- **`/ping`**: Cek latensi dan respon bot.
-- **`/gateway`**: Cek status konektivitas Hermes Gateway di WSL2.
+> **Tips Saat Agent Sedang Berjalan:** Jika agent sedang aktif mengeksekusi tools / coding, kirim **`/stop`** terlebih dahulu sebelum mengganti model untuk mencegah konflik proses.
 
 ---
 
 ## 🚀 Panduan Setup Cepat
 
-### Langkah 1: Jalankan Hermes Dashboard di WSL2
-Agar Hermes Desktop di Windows bisa memantau sesi WSL2:
-```bash
-hermes dashboard --port 9120 --host 0.0.0.0 --no-open --skip-build
-```
-
-### Langkah 2: Hubungkan Hermes Desktop di Windows
-1. Buka aplikasi **Hermes Desktop** di Windows.
-2. Buka menu **Settings** ⚙️ → **Gateways** → **Remote gateway**.
-3. Masukkan **Remote URL**: `http://localhost:9120`.
-4. Masukkan **Session token** (ambil dari `API_SERVER_KEY` di `~/.hermes/.env`).
-5. Klik **Test remote** / **Connect**.
-
-### Langkah 3: Setup Telegram Gateway
-Jalankan konfigurasi gateway Telegram bawaan Hermes di WSL2:
+### Langkah 1: Setup Telegram Gateway di WSL2
 ```bash
 hermes gateway setup telegram
 ```
-Masukkan Bot Token yang kamu dapatkan dari [@BotFather](https://t.me/BotFather), lalu jalankan gateway:
-```bash
-hermes gateway run
-```
+Masukkan token dari [@BotFather](https://t.me/BotFather).
 
-### Langkah 4: Jalankan Otomatis di Background (Systemd)
-Agar service otomatis berjalan tanpa perlu membuka jendela terminal WSL setiap saat:
-```bash
-# Setup service untuk Custom Bot / Gateway
-mkdir -p ~/.config/systemd/user
-cp scripts/hermes-tele-bot.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now hermes-tele-bot.service
+### Langkah 2: Hubungkan Hermes Desktop di Windows
+1. Jalankan dashboard di WSL2: `./scripts/start_wsl_dashboard.sh`.
+2. Buka aplikasi **Hermes Desktop** di Windows.
+3. Di **Settings** ⚙️ → **Gateways** → **Remote gateway**, isi URL `http://localhost:9120` dan masukkan Session token.
 
-# Cek status & logs
-systemctl --user status hermes-tele-bot.service
-journalctl --user -u hermes-tele-bot.service -f
+### Langkah 3: Aktifkan Service Otomatis (Background)
+```bash
+chmod +x scripts/install_systemd_services.sh
+./scripts/install_systemd_services.sh
 ```
 
 ---
 
-## 💡 Tips & Trik Tracking di Desktop
+## 🔮 Ide & Roadmap Pengembangan Baru untuk Repositori Ini
 
-- Buka tab **`SESSIONS`** di sidebar kiri Hermes Desktop.
-- Chat Telegram kamu akan otomatis berkumpul di bawah kategori **`TELEGRAM`**.
-- Kamu bisa melihat langsung proses eksekusi terminal, perubahan file, dan riwayat tools yang dijalankan Hermes saat kamu memerintahkannya lewat HP di Telegram!
+Karena mode chat sudah rapi dan native, repositori ini bisa dikembangkan lebih jauh ke arah automasi tingkat tinggi:
+
+1. **Custom Skills & Workflow Presets:**
+   - Menambahkan skill khusus seperti *auto-deploy git*, *live WSL health check*, dan *smart bug finder* yang dipicu langsung lewat bahasa natural di Telegram.
+2. **Notifikasi Otomatis (Proactive Webhooks/Alerts):**
+   - Mengirim notifikasi otomatis ke chat Telegram ketika background tasks (seperti build panjang, download model, atau test suite) selesai.
+3. **Delegasi Otomatis (Subagents):**
+   - Memanfaatkan kemampuan `delegate_task` Hermes: memecah tugas coding berat ke subagent dengan model penalaran tinggi tanpa memutus percakapan utama di Telegram.
 
 ---
 
