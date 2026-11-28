@@ -87,11 +87,10 @@ Jika Gemini utama mengalami rate-limiting atau kendala koneksi, Hermes secara ot
 hermes fallback list
 hermes fallback check
 ```
-**Urutan rantai fallback aktif saat ini:**
+**Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
 1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `openrouter / deepseek/deepseek-r1:free` (Fallback #1 - Reasoning)
-3. `openrouter / openrouter/free` (Fallback #2 - Tool-Ready Auto Free)
-4. `openrouter / moonshot/kimi-k3:free` (Fallback #3 - Long Context)
+2. `nvidia / meta/llama-3.3-70b-instruct` (Fallback #1 - Llama 3.3 70B Free NIM)
+3. `nvidia / deepseek-ai/deepseek-r1` (Fallback #2 - DeepSeek R1 Reasoning Free NIM)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
