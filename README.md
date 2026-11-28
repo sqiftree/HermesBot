@@ -97,6 +97,14 @@ hermes fallback check
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
 - **`wsl_workspace_manager.sh`**: Inspeksi cepat daftar repo git di WSL, status git, dan kesehatan RAM/disk WSL2.
 - **`windows_workspace_bridge.ps1`**: Launcher otomatis untuk membuka VS Code di Windows langsung ke workspace proyek WSL2.
+- **`install_skills.sh`**: Menginstal dan menautkan (symlink) custom skills dari repositori langsung ke `~/.hermes/skills/`.
+
+### 4. Ekosistem Custom Skills (`skills/`)
+Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
+- **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
+- **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
+
+Setiap pembaruan atau penambahan skill di repositori ini langsung aktif di sesi Hermes karena menggunakan sistem symbolic link (`symlink`).
 
 ---
 
