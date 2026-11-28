@@ -59,7 +59,7 @@ HERMES_ENGINE = os.getenv("HERMES_ENGINE", "api").strip().lower()
 if HERMES_ENGINE not in {"api", "cli"}:
     HERMES_ENGINE = "api"
 
-HERMES_API_BASE_URL = os.getenv("HERMES_API_BASE_URL", "http://127.0.0.1:8642/v1").strip().rstrip("/")
+HERMES_API_BASE_URL: str = os.getenv("HERMES_API_BASE_URL", "http://127.0.0.1:8642")
 HERMES_API_KEY = (
     os.getenv("HERMES_API_KEY", "").strip()
     or _hermes_env.get("API_SERVER_KEY", "").strip()
