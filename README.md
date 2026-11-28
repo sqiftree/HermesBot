@@ -89,9 +89,9 @@ hermes fallback check
 ```
 **Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
 1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #1 - Fast Lightning Model)
-3. `openrouter / qwen/qwen-2.5-coder-32b-instruct:free` (Fallback #2 - Qwen Coder 32B Specialized Coding)
-4. `openrouter / meta-llama/llama-3.2-3b-instruct:free` (Fallback #3 - Llama 3.2 Lightweight)
+2. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #1 - Fast General NIM)
+3. `openrouter / google/gemma-4-31b-it:free` (Fallback #2 - Gemma 4 31B Instruct Free)
+4. `openrouter / google/gemma-4-26b-a4b-it:free` (Fallback #3 - Gemma 4 26B MoE Free)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
