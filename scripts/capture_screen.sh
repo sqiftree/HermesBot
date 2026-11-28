@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
+sys.path.insert(0, str(Path(sys.argv[1]) / "custom_bridge"))
 from wsl_utils import capture_windows_screenshot
 
 out_path = Path(sys.argv[2]).expanduser().resolve()
