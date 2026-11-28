@@ -89,8 +89,8 @@ hermes fallback check
 ```
 **Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
 1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `nvidia / meta/llama-3.3-70b-instruct` (Fallback #1 - Llama 3.3 70B Free NIM)
-3. `nvidia / deepseek-ai/deepseek-r1` (Fallback #2 - DeepSeek R1 Reasoning Free NIM)
+2. `nvidia / moonshotai/kimi-k3.1-pro` (Fallback #1 - Kimi K3.1 Pro 1M Context & Tool-Ready Free NIM)
+3. `nvidia / z-ai/glm-5.3-flash` (Fallback #2 - GLM 5.3 Flash Ultra-Fast Free NIM)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
