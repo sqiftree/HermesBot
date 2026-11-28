@@ -89,22 +89,28 @@ hermes fallback check
 ```
 **Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
 1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `gemini / gemini-3.8-flash` (Fallback #1 - Google AI Studio Direct Key ~790ms)
-3. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #2 - Fast Lightning Model ~370ms)
-4. `openrouter / baidu/ernie-5.5-flash-preview:free` (Fallback #3 - Ernie 5.5 Flash ~365ms)
+2. `groq / qwen/qwen3.8-27b` (Fallback #1 - Groq Ultra-Fast LPU ~530ms)
+3. `groq / openai/gpt-oss-20b` (Fallback #2 - Groq LPU ~750ms)
+4. `gemini / gemini-3.8-flash` (Fallback #3 - Google AI Studio Direct Key)
+5. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #4 - Fast Lightning Model ~1.4s)
+6. `openrouter / baidu/ernie-5.5-flash-preview:free` (Fallback #5 - Ernie 5.5 Flash ~1.6s)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
 - **`wsl_workspace_manager.sh`**: Inspeksi cepat daftar repo git di WSL, status git, dan kesehatan RAM/disk WSL2.
 - **`windows_workspace_bridge.ps1`**: Launcher otomatis untuk membuka VS Code di Windows langsung ke workspace proyek WSL2.
 - **`install_skills.sh`**: Menginstal dan menautkan (symlink) custom skills dari repositori langsung ke `~/.hermes/skills/`.
+- **`install_plugins.sh`**: Menginstal dan menautkan (symlink) custom model-provider plugins dari repositori ke `~/.hermes/plugins/model-providers/`.
 
 ### 4. Ekosistem Custom Skills (`skills/`)
 Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
 - **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
 
-Setiap pembaruan atau penambahan skill di repositori ini langsung aktif di sesi Hermes karena menggunakan sistem symbolic link (`symlink`).
+### 5. Custom Model Provider Plugins (`plugins/model-providers/`)
+- **`groq`**: Plugin provider native untuk Groq Cloud inference engine (LPU ultra-low latency). Mengaktifkan dukungan langsung `hermes auth add groq` dan model Qwen/GPT/Llama dengan respons di bawah 800ms.
+
+Semua skills dan plugins di repositori ini langsung aktif di instalasi Hermes lokal via symbolic link (`symlink`).
 
 ---
 
