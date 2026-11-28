@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Mini Obby 3D - Hermes Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            overflow: hidden;
+            background-color: #70c5ff;
+            font-family: 'Fredoka One', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #canvas3d {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-shadow: 2px 2px 0px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .title {
+            font-size: 28px;
+            font-weight: 900;
+            color: #ffe600;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+        .stats {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 2px;
+        }
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 24px;
+            border-radius: 30px;
+            color: #fff;
+            font-size: 14px;
+            font-family: sans-serif;
+            pointer-events: none;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        .key {
+            background: #ffe600;
+            color: #000;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 0 2px;
+        }
+        #win-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            border: 6px solid #ffcc00;
+            padding: 30px 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+            z-index: 20;
+        }
+        #win-modal h2 {
+            color: #ff3366;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        #win-modal p {
+            color: #333;
+            font-size: 18px;
+            font-family: sans-serif;
+            margin-bottom: 20px;
+        }
+        #restart-btn {
+            background: #00cc66;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #009944;
+            transition: transform 0.1s;
+        }
+        #restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #009944;
+        }
+        #restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #009944;
+        }
+    </style>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="ui-overlay">
+        <div class="title">ROBLOX MINI OBBY 3D</div>
+        <div class="stats">Stage: <span id="stage-val" style="color:#00ffcc">1 / 6</span></div>
+        <div class="stats">Coins: <span id="coin-val" style="color:#ffe600">0</span></div>
+        <div class="stats">Checkpoints: <span id="cp-val" style="color:#ff66cc">Start</span></div>
+    </div>
+
+    <div id="instructions">
+        Kontrol: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> Jalan | <span class="key">SPACE</span> Lompat | Drag Layar untuk Kamera
+    </div>
+
+    <!-- On-Screen Mobile Touch Controls -->
+    <style>
+        .mobile-btn {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            z-index: 100;
+        }
+        .mobile-btn:active, .mobile-btn.active {
+            background: rgba(255, 230, 0, 0.6);
+            border-color: #ffe600;
+            color: #000;
+        }
+        #dpad {
+            position: absolute;
+            bottom: 25px;
+            left: 20px;
+            width: 130px;
+            height: 130px;
+            z-index: 100;
+        }
+        #btn-up { top: 0; left: 45px; width: 40px; height: 40px; }
+        #btn-down { bottom: 0; left: 45px; width: 40px; height: 40px; }
+        #btn-left { top: 45px; left: 0; width: 40px; height: 40px; }
+        #btn-right { top: 45px; right: 0; width: 40px; height: 40px; }
+        #btn-jump {
+            position: absolute;
+            bottom: 35px;
+            right: 25px;
+            width: 65px;
+            height: 65px;
+            font-size: 15px;
+            background: rgba(0, 204, 102, 0.6);
+            border-color: #00ff88;
+        }
+    </style>
+    <div id="dpad">
+        <div class="mobile-btn" id="btn-up">▲</div>
+        <div class="mobile-btn" id="btn-left">◀</div>
+        <div class="mobile-btn" id="btn-right">▶</div>
+        <div class="mobile-btn" id="btn-down">▼</div>
+    </div>
+    <div class="mobile-btn" id="btn-jump">JUMP</div>
+
+    <div id="win-modal">
+        <h2>VICTORY! 🎉</h2>
+        <p>Selamat! Kamu berhasil menyelesaikan Roblox Obby!</p>
+        <button id="restart-btn" onclick="restartGame()">Main Lagi</button>
+    </div>
+
+    <canvas id="canvas3d"></canvas>
+
+    <script>
+        // --- Scene & Camera Setup ---
+        const canvas = document.getElementById('canvas3d');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x76b8fc);
+        scene.fog = new THREE.Fog(0x76b8fc, 40, 160);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        sunLight.position.set(30, 60, 20);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 200;
+        const d = 50;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        // --- Roblox Classic Blocky Character ---
+        const character = new THREE.Group();
+        
+        // Materials
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xffdc33 }); // Roblox classic yellow head & arms
+        const torsoMat = new THREE.MeshLambertMaterial({ color: 0x0055ff }); // Blue shirt
+        const legMat = new THREE.MeshLambertMaterial({ color: 0x228b22 }); // Green pants
+        const faceMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+        // Head
+        const headGeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+        const head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 1.9;
+        head.castShadow = true;
+        character.add(head);
+
+        // Eyes (Roblox face dots)
+        const eyeGeo = new THREE.BoxGeometry(0.12, 0.16, 0.05);
+        const leftEye = new THREE.Mesh(eyeGeo, faceMat);
+        leftEye.position.set(-0.2, 1.95, 0.41);
+        character.add(leftEye);
+        const rightEye = new THREE.Mesh(eyeGeo, faceMat);
+        rightEye.position.set(0.2, 1.95, 0.41);
+        character.add(rightEye);
+
+        // Smile
+        const mouthGeo = new THREE.BoxGeometry(0.3, 0.08, 0.05);
+        const mouth = new THREE.Mesh(mouthGeo, faceMat);
+        mouth.position.set(0, 1.78, 0.41);
+        character.add(mouth);
+
+        // Torso
+        const torsoGeo = new THREE.BoxGeometry(1.2, 1.2, 0.6);
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = 1.0;
+        torso.castShadow = true;
+        character.add(torso);
+
+        // Arms
+        const armGeo = new THREE.BoxGeometry(0.4, 1.1, 0.5);
+        const leftArm = new THREE.Mesh(armGeo, skinMat);
+        leftArm.position.set(-0.85, 0.95, 0);
+        leftArm.castShadow = true;
+        character.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, skinMat);
+        rightArm.position.set(0.85, 0.95, 0);
+        rightArm.castShadow = true;
+        character.add(rightArm);
+
+        // Legs
+        const legGeo = new THREE.BoxGeometry(0.5, 1.1, 0.55);
+        const leftLeg = new THREE.Mesh(legGeo, legMat);
+        leftLeg.position.set(-0.32, -0.15, 0);
+        leftLeg.castShadow = true;
+        character.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, legMat);
+        rightLeg.position.set(0.32, -0.15, 0);
+        rightLeg.castShadow = true;
+        character.add(rightLeg);
+
+        character.position.set(0, 2, 0);
+        scene.add(character);
+
+        // --- World & Obby Stages Builder ---
+        const platforms = [];
+        const killBlocks = [];
+        const checkpoints = [];
+        const coins = [];
+
+        function createBlock(w, h, d, x, y, z, color, isKill = false) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshLambertMaterial({
+                color: color,
+                emissive: isKill ? color : 0x000000,
+                emissiveIntensity: isKill ? 0.4 : 0
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+
+            const box = {
+                mesh: mesh,
+                minX: x - w / 2, maxX: x + w / 2,
+                minY: y - h / 2, maxY: y + h / 2,
+                minZ: z - d / 2, maxZ: z + d / 2,
+                w: w, h: h, d: d,
+                isKill: isKill
+            };
+
+            if (isKill) {
+                killBlocks.push(box);
+            } else {
+                platforms.push(box);
+            }
+            return box;
+        }
+
+        function createCheckpoint(x, y, z, id) {
+            const geo = new THREE.CylinderGeometry(1.8, 1.8, 0.2, 16);
+            const mat = new THREE.MeshLambertMaterial({ color: 0x999999 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y + 0.1, z);
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            checkpoints.push({ x: x, y: y + 1.2, z: z, id: id, mesh: mesh, reached: false });
+        }
+
+        function createCoin(x, y, z) {
+            const geo = new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12);
+            const mat = new THREE.MeshLambertMaterial({ color: 0xffdd00, emissive: 0xffaa00, emissiveIntensity: 0.3 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.rotation.x = Math.PI / 2;
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            coins.push({ mesh: mesh, collected: false, x: x, y: y, z: z });
+        }
+
+        // === BUILD OBBY STAGES ===
+        // Stage 1: Spawn Island
+        createBlock(10, 1, 10, 0, 0, 0, 0x44aa44); // Green Grass
+        createCheckpoint(0, 0.5, 0, 1);
+        createCoin(0, 2.5, -3);
+
+        // Stage 2: Stepping Blocks
+        createBlock(3, 0.8, 3, 0, 0.8, -8, 0xff4444);
+        createCoin(0, 2.8, -8);
+        createBlock(2.5, 0.8, 2.5, -2, 1.6, -14, 0xffaa00);
+        createBlock(2.5, 0.8, 2.5, 2, 2.4, -20, 0x00ccff);
+        createCoin(2, 4.4, -20);
+
+        // Checkpoint 2 Island
+        createBlock(8, 1, 8, 0, 3.2, -28, 0x9944dd);
+        createCheckpoint(0, 3.7, -28, 2);
+
+        // Stage 3: Lava Jump (Red Killbricks!)
+        createBlock(16, 0.8, 4, 0, 3.2, -37, 0x444444); // Base path
+        createBlock(1, 1.2, 3.8, -5, 4.0, -37, 0xff0000, true); // Lava brick 1
+        createBlock(1, 1.2, 3.8, 0, 4.0, -37, 0xff0000, true);  // Lava brick 2
+        createBlock(1, 1.2, 3.8, 5, 4.0, -37, 0xff0000, true);  // Lava brick 3
+        createCoin(0, 6.0, -37);
+
+        // Checkpoint 3 Island
+        createBlock(8, 1, 8, 0, 3.6, -46, 0x3366ff);
+        createCheckpoint(0, 4.1, -46, 3);
+
+        // Stage 4: Narrow Neon Bridges & Moving Feel
+        createBlock(1.2, 0.6, 7, 0, 4.4, -55, 0x00ffcc);
+        createCoin(0, 6.2, -55);
+        createBlock(1.2, 0.6, 7, -3, 5.4, -64, 0xff00aa);
+        createBlock(1.2, 0.6, 7, 3, 6.4, -73, 0xffcc00);
+        createCoin(3, 8.4, -73);
+
+        // Checkpoint 4 Island
+        createBlock(8, 1, 8, 0, 7.2, -82, 0xff6600);
+        createCheckpoint(0, 7.7, -82, 4);
+
+        // Stage 5: Floating Discs Stash
+        createBlock(2.2, 0.6, 2.2, -3.5, 8.4, -90, 0x00e676);
+        createBlock(2.2, 0.6, 2.2, 0, 9.6, -97, 0x2979ff);
+        createCoin(0, 11.6, -97);
+        createBlock(2.2, 0.6, 2.2, 3.5, 10.8, -104, 0xff1744);
+
+        // Stage 6: The Winner's Crown Platform
+        createBlock(12, 1.5, 12, 0, 12.0, -118, 0xffd700); // Golden stage
+        createCheckpoint(0, 12.75, -118, 5);
+
+        // Decorative Trophy / Finish Beacon
+        const trophyGeo = new THREE.CylinderGeometry(1.2, 0.5, 3, 8);
+        const trophyMat = new THREE.MeshLambertMaterial({ color: 0xfff066, emissive: 0xffaa00, emissiveIntensity: 0.5 });
+        const trophy = new THREE.Mesh(trophyGeo, trophyMat);
+        trophy.position.set(0, 14.5, -118);
+        scene.add(trophy);
+
+        // Background decorative floating clouds
+        for (let i = 0; i < 20; i++) {
+            const cloud = new THREE.Group();
+            const cMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+            const c1 = new THREE.Mesh(new THREE.BoxGeometry(8, 2, 6), cMat);
+            const c2 = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 4), cMat);
+            c2.position.set(1, 1, 0);
+            cloud.add(c1);
+            cloud.add(c2);
+            cloud.position.set((Math.random() - 0.5) * 160, Math.random() * 25 + 5, -Math.random() * 140);
+            scene.add(cloud);
+        }
+
+        // --- Player Physics & State ---
+        const player = {
+            pos: new THREE.Vector3(0, 2, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            speed: 10,
+            jumpForce: 13.5,
+            gravity: 34,
+            onGround: false,
+            width: 0.9,
+            height: 2.2,
+            activeCheckpoint: new THREE.Vector3(0, 2, 0),
+            stage: 1,
+            coins: 0,
+            won: false
+        };
+
+        // --- Keyboard & Mouse Controls ---
+        const keys = { w: false, a: false, s: false, d: false, space: false };
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || k === 'arrowup') keys.w = true;
+            if (k === 'a' || k === 'arrowleft') keys.a = true;
+            if (k === 's' || k === 'arrowdown') keys.s = true;
+            if (k === 'd' || k === 'arrowright') keys.d = true;
+            if (e.code === 'Space') {
+                keys.space = true;
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || k === 'arrowup') keys.w = false;
+            if (k === 'a' || k === 'arrowleft') keys.a = false;
+            if (k === 's' || k === 'arrowdown') keys.s = false;
+            if (k === 'd' || k === 'arrowright') keys.d = false;
+            if (e.code === 'Space') keys.space = false;
+        });
+
+        // Third-person orbit mouse control
+        let isMouseDown = false;
+        let prevMouseX = 0, prevMouseY = 0;
+        let camYaw = 0;
+        let camPitch = 0.35;
+        const camDist = 6.5;
+
+        window.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            prevMouseX = e.clientX;
+            prevMouseY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => isMouseDown = false);
+        window.addEventListener('mousemove', (e) => {
+            if (isMouseDown) {
+                const dx = e.clientX - prevMouseX;
+                const dy = e.clientY - prevMouseY;
+                camYaw -= dx * 0.005;
+                camPitch = Math.max(0.05, Math.min(Math.PI / 2.3, camPitch + dy * 0.005));
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+            }
+        });
+
+        // Mobile Touch Button Listeners
+        function bindBtn(id, pressAction, releaseAction) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const start = (e) => { e.preventDefault(); el.classList.add('active'); pressAction(); };
+            const end = (e) => { e.preventDefault(); el.classList.remove('active'); releaseAction(); };
+            el.addEventListener('touchstart', start, { passive: false });
+            el.addEventListener('touchend', end, { passive: false });
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+        }
+        bindBtn('btn-up', () => keys.w = true, () => keys.w = false);
+        bindBtn('btn-down', () => keys.s = true, () => keys.s = false);
+        bindBtn('btn-left', () => keys.a = true, () => keys.a = false);
+        bindBtn('btn-right', () => keys.d = true, () => keys.d = false);
+        bindBtn('btn-jump', () => keys.space = true, () => keys.space = false);
+
+        // Mobile touch camera rotation (drag in the empty screen area)
+        let touchCamId = null;
+        let touchStartX = 0, touchStartY = 0;
+        window.addEventListener('touchstart', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.clientX > 150 && t.clientX < window.innerWidth - 100) {
+                    touchCamId = t.identifier;
+                    touchStartX = t.clientX;
+                    touchStartY = t.clientY;
+                    break;
+                }
+            }
+        }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.identifier === touchCamId) {
+                    const dx = t.clientX - touchStartX;
+                    const dy = t.clientY - touchStartY;
+                    camYaw -= dx * 0.007;
+                    camPitch = Math.max(0.05, Math.min(Math.PI / 2.3, camPitch + dy * 0.007));
+                    touchStartX = t.clientX;
+                    touchStartY = t.clientY;
+                    break;
+                }
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.identifier === touchCamId) {
+                    touchCamId = null;
+                }
+            }
+        });
+
+        function respawn() {
+            player.pos.copy(player.activeCheckpoint);
+            player.vel.set(0, 0, 0);
+        }
+
+        function restartGame() {
+            document.getElementById('win-modal').style.display = 'none';
+            player.activeCheckpoint.set(0, 2, 0);
+            player.stage = 1;
+            player.coins = 0;
+            player.won = false;
+            coins.forEach(c => {
+                c.collected = false;
+                c.mesh.visible = true;
+            });
+            checkpoints.forEach(cp => {
+                cp.reached = false;
+                cp.mesh.material.color.setHex(0x999999);
+            });
+            document.getElementById('stage-val').innerText = '1 / 6';
+            document.getElementById('coin-val').innerText = '0';
+            document.getElementById('cp-val').innerText = 'Start';
+            respawn();
+        }
+
+        // --- Main Animation Loop ---
+        let lastTime = performance.now();
+        let walkCycle = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((now - lastTime) / 1000, 0.08);
+            lastTime = now;
+
+            // 1. Calculate camera-relative movement
+            const moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+            const moveZ = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+            const isMoving = moveX !== 0 || moveZ !== 0;
+
+            let inputDir = new THREE.Vector3();
+            if (isMoving) {
+                const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+                const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+                inputDir.addScaledVector(forward, -moveZ);
+                inputDir.addScaledVector(right, moveX);
+                inputDir.normalize();
+
+                player.vel.x = inputDir.x * player.speed;
+                player.vel.z = inputDir.z * player.speed;
+
+                // Character facing angle
+                const targetRotation = Math.atan2(inputDir.x, inputDir.z);
+                character.rotation.y = targetRotation;
+            } else {
+                player.vel.x *= 0.7;
+                player.vel.z *= 0.7;
+            }
+
+            // Jump
+            if (keys.space && player.onGround) {
+                player.vel.y = player.jumpForce;
+                player.onGround = false;
+            }
+
+            // Gravity
+            player.vel.y -= player.gravity * dt;
+
+            // 2. Apply movement & AABB collision detection
+            player.pos.x += player.vel.x * dt;
+            player.pos.z += player.vel.z * dt;
+            player.pos.y += player.vel.y * dt;
+
+            // Floor collision
+            player.onGround = false;
+            const halfW = player.width / 2;
+            const pFeet = player.pos.y - 0.7;
+
+            for (let b of platforms) {
+                if (player.pos.x + halfW > b.minX && player.pos.x - halfW < b.maxX &&
+                    player.pos.z + halfW > b.minZ && player.pos.z - halfW < b.maxZ) {
+                    // Top of platform landing
+                    if (player.pos.y >= b.maxY && pFeet <= b.maxY + 0.35 && player.vel.y <= 0) {
+                        player.pos.y = b.maxY + 0.7;
+                        player.vel.y = 0;
+                        player.onGround = true;
+                        break;
+                    }
+                }
+            }
+
+            // Killbricks (Lava / Red obstacles)
+            for (let kb of killBlocks) {
+                if (player.pos.x + halfW > kb.minX && player.pos.x - halfW < kb.maxX &&
+                    player.pos.z + halfW > kb.minZ && player.pos.z - halfW < kb.maxZ &&
+                    player.pos.y + 1.2 > kb.minY && player.pos.y - 0.7 < kb.maxY) {
+                    respawn();
+                    break;
+                }
+            }
+
+            // Checkpoints Check
+            for (let cp of checkpoints) {
+                const distSq = (player.pos.x - cp.x)**2 + (player.pos.z - cp.z)**2;
+                if (distSq < 4 && Math.abs(player.pos.y - cp.y) < 2.5) {
+                    if (!cp.reached) {
+                        cp.reached = true;
+                        cp.mesh.material.color.setHex(0x00ff88);
+                        player.activeCheckpoint.set(cp.x, cp.y + 0.5, cp.z);
+                        player.stage = cp.id + 1;
+                        document.getElementById('stage-val').innerText = `${Math.min(cp.id + 1, 6)} / 6`;
+                        document.getElementById('cp-val').innerText = `Stage ${cp.id}`;
+
+                        if (cp.id === 5 && !player.won) {
+                            player.won = true;
+                            document.getElementById('win-modal').style.display = 'block';
+                        }
+                    }
+                }
+            }
+
+            // Coin Pickups
+            for (let c of coins) {
+                if (!c.collected) {
+                    c.mesh.rotation.z += dt * 3.5;
+                    const dSq = (player.pos.x - c.x)**2 + (player.pos.y - c.y)**2 + (player.pos.z - c.z)**2;
+                    if (dSq < 2.2) {
+                        c.collected = true;
+                        c.mesh.visible = false;
+                        player.coins += 10;
+                        document.getElementById('coin-val').innerText = player.coins;
+                    }
+                }
+            }
+
+            // Fall into the void
+            if (player.pos.y < -15) {
+                respawn();
+            }
+
+            // 3. Roblox Walking Animation (Arm & Leg swings)
+            if (isMoving && player.onGround) {
+                walkCycle += dt * 14;
+                leftArm.rotation.x = Math.sin(walkCycle) * 0.6;
+                rightArm.rotation.x = -Math.sin(walkCycle) * 0.6;
+                leftLeg.rotation.x = -Math.sin(walkCycle) * 0.6;
+                rightLeg.rotation.x = Math.sin(walkCycle) * 0.6;
+            } else {
+                leftArm.rotation.x *= 0.8;
+                rightArm.rotation.x *= 0.8;
+                leftLeg.rotation.x *= 0.8;
+                rightLeg.rotation.x *= 0.8;
+            }
+
+            // Synchronize Mesh Position
+            character.position.copy(player.pos);
+
+            // 4. Smooth Third-person Camera Tracking
+            const targetCamX = player.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+            const targetCamY = player.pos.y + Math.sin(camPitch) * camDist + 1.2;
+            const targetCamZ = player.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+
+            camera.position.x += (targetCamX - camera.position.x) * 0.15;
+            camera.position.y += (targetCamY - camera.position.y) * 0.15;
+            camera.position.z += (targetCamZ - camera.position.z) * 0.15;
+            camera.lookAt(player.pos.x, player.pos.y + 1.2, player.pos.z);
+
+            renderer.render(scene, camera);
+        }
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start game loop
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
