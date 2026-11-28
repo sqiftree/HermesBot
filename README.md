@@ -89,8 +89,8 @@ hermes fallback check
 ```
 **Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
 1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `gemini / gemini-2.0-flash` (Fallback #1 - Google AI Studio Direct Key ~740ms)
-3. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #2 - Fast Lightning Model ~380ms)
+2. `gemini / gemini-3.8-flash` (Fallback #1 - Google AI Studio Direct Key ~790ms)
+3. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #2 - Fast Lightning Model ~370ms)
 4. `openrouter / baidu/ernie-5.5-flash-preview:free` (Fallback #3 - Ernie 5.5 Flash ~365ms)
 
 ### 3. Utilitas Ekosistem Baru di Folder `scripts/`
