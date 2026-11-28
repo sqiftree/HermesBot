@@ -65,26 +65,35 @@ HermesBot/
 
 ---
 
-## 🧠 Pilihan Model AI Tanpa OpenRouter (Direct SDK & Free Tiers)
+## 🧠 Mekanisme Sub-Agent & Multi-Model Tanpa OpenRouter
 
-Kamu tidak wajib memakai OpenRouter jika ingin model yang cepat, gratis, atau tanpa perantara:
+### 1. Bagaimana Sub-Agent Bekerja?
+Hermes memiliki native tool `delegate_task` yang mampu melahirkan subagent mandiri:
+- **Pembagian Peran:** Agent utama di Telegram menangani interaksi harian menggunakan model cepat (`gemini-3.8-flash`), sedangkan tugas coding rumit didelegasikan ke subagent menggunakan model reasoning mendalam (`gemini-4-hydrogen`).
+- **Direct Provider:** Keduanya berjalan langsung via **Google AI Pro DirectSDK (`antigravity-subscription-directsdk`)**, tanpa OpenRouter, tanpa latensi perantara, dan tanpa biaya per token.
+- **Konfigurasi Aktif (`~/.hermes/config.yaml`):**
+  ```yaml
+  delegation:
+    provider: antigravity-subscription-directsdk
+    model: gemini-4-hydrogen
+    child_timeout_seconds: 300
+    max_concurrent_children: 3
+  ```
 
-1. **Antigravity Subscription DirectSDK (Google AI Pro Jio)**
-   - Langsung terhubung ke model unggulan Google tanpa batasan router pihak ketiga.
-   - Pilihan model: `gemini-3.8-flash` (cepat, hemat token, reasoning cerdas), `gemini-4-hydrogen` (kapasitas logika berat & coding mendalam).
-   - Setup: Cukup jalankan `agy` di terminal WSL2 dan login sekali dengan browser.
+### 2. Multi-Model Fallback Chain Otomatis
+Jika model utama mengalami rate-limiting atau kendala koneksi, Hermes secara otomatis mengalihkan request ke model cadangan tanpa interupsi manual:
+```bash
+# Cek rantai fallback aktif
+hermes fallback list
 
-2. **Groq / Cerebras (Kecepatan Ekstrem)**
-   - Memberikan inferensi kilat (ratusan token/detik) dengan API key gratis.
-   - Setup: `hermes model set groq/<model-name>` atau `cerebras/<model-name>`.
+# Tambah provider/model cadangan
+hermes fallback add --provider antigravity-subscription-directsdk --model gemini-4-hydrogen
+```
 
-3. **NVIDIA NIM (Free Developer Tier)**
-   - Akses gratis ke model open-weights kelas atas (DeepSeek V3.2, Kimi K2) langsung dari infrastruktur NVIDIA.
-   - Setup: Daftarkan API key di `~/.hermes/.env` (`NVIDIA_API_KEY=...`).
-
-4. **Ollama Lokal**
-   - 100% offline di mesin lokal tanpa koneksi internet luar.
-   - Setup: `hermes model set ollama/<model-name>`.
+### 3. Utilitas Ekosistem Baru di Folder `scripts/`
+- **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
+- **`wsl_workspace_manager.sh`**: Inspeksi cepat daftar repo git di WSL, status git, dan kesehatan RAM/disk WSL2.
+- **`windows_workspace_bridge.ps1`**: Launcher otomatis untuk membuka VS Code di Windows langsung ke workspace proyek WSL2.
 
 ---
 
