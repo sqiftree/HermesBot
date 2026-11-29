@@ -1,10 +1,19 @@
-# 🤖 HermesBot (Telegram & Desktop WSL2 Bridge)
+# HermesBot
 
-Integrasi sinkron dan real-time antara **Telegram** dengan **Hermes Agent** di WSL2 Ubuntu, terhubung langsung ke **Hermes Desktop Windows**.
+**Telegram & Desktop bridge untuk Hermes Agent di WSL2.**
+
+Menghubungkan satu instance Hermes Agent di WSL2 Ubuntu ke Telegram dan Hermes Desktop Windows secara real-time: satu sesi, satu memori, satu set skill, diakses dari HP maupun desktop.
+
+![Shell](https://img.shields.io/badge/shell-bash-4EAA25?logo=gnubash&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-WSL2%20Ubuntu-E95420?logo=ubuntu&logoColor=white)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+**Isi cepat:** [Arsitektur](#arsitektur-sistem) · [Struktur repo](#struktur-direktori) · [Port](#pembagian-port) · [Setup](#panduan-setup) · [Skills & plugins](#ekosistem-skills-dan-plugins)
 
 ---
 
-## 📐 Arsitektur Sistem Real-Time
+## Arsitektur Sistem
 
 ```text
 ┌────────────────────────────────────────────────────────┐
@@ -36,11 +45,19 @@ Integrasi sinkron dan real-time antara **Telegram** dengan **Hermes Agent** di W
 
 ---
 
-## 📁 Struktur Direktori Repositori
+## Struktur Direktori
 
 ```text
 HermesBot/
-├── README.md                     # Panduan komprehensif setup & operasional
+├── README.md                     # Dokumentasi setup dan operasional
+├── SOUL.md                       # Persona agent
+├── templates/
+│   └── hermes-config.yaml        # Snapshot config (secret diredaksi)
+├── skills/                       # Custom skills (ditautkan ke ~/.hermes/skills)
+│   ├── hermes-gateway-ops/
+│   ├── hermes-profile-repo-sync/
+│   └── wsl-desktop-media/
+├── plugins/model-providers/groq/ # Provider plugin Groq
 ├── scripts/
 │   ├── hermes-gateway.service       # Service systemd untuk Telegram Gateway
 │   ├── hermes-dashboard.service     # Service systemd untuk Dashboard Backend (:9120)
@@ -52,11 +69,11 @@ HermesBot/
 └── legacy/                      # Arsip riset custom Python bot bridge (bot.py, tests, dll)
 ```
 
-> **Catatan Riset:** Seluruh riset script custom bridge (`bot.py`, `models.json`, `run.sh`, `tests/`) tersimpan aman di folder **`legacy/`** dan di riwayat Git. Repositori utama kini difokuskan pada mode real-time native yang terbukti jauh lebih rapi, stabil, dan tersinkronisasi langsung ke Desktop.
+> **Catatan:** Riset awal berupa custom Python bridge (`bot.py`, `models.json`, `run.sh`, `tests/`) diarsipkan di `legacy/` dan tetap tersedia lewat riwayat Git. Jalur utama sekarang memakai mode native Hermes yang tersinkron langsung ke Hermes Desktop.
 
 ---
 
-## 🔌 Pembagian Port Penting (WSL2 ↔ Windows)
+## Pembagian Port
 
 | Port | Komponen | Fungsi |
 |---|---|---|
@@ -65,59 +82,62 @@ HermesBot/
 
 ---
 
-## 🧠 Mekanisme Sub-Agent & Multi-Model Tanpa OpenRouter
+## Sub-Agent dan Multi-Model
 
 ### 1. Bagaimana Sub-Agent Bekerja?
 Hermes memiliki native tool `delegate_task` yang mampu melahirkan subagent mandiri:
-- **Pembagian Peran:** Agent utama di Telegram menangani interaksi harian menggunakan model cepat (`gemini-3.8-flash`), sedangkan tugas coding rumit didelegasikan ke subagent menggunakan model reasoning mendalam (`gemini-4-hydrogen`).
-- **Direct Provider:** Keduanya berjalan langsung via **Google AI Pro DirectSDK (`antigravity-subscription-directsdk`)**, tanpa OpenRouter, tanpa latensi perantara, dan tanpa biaya per token.
+- **Pembagian Peran:** Agent utama menangani sesi obrolan dan pemanggilan tool, sedangkan tugas turunan (riset paralel, review, atau audit) didelegasikan ke subagent lewat tool `delegate_task`.
+- **Provider:** Seluruh stack berjalan di satu provider `custom` (router OpenAI-compatible), jadi tidak ada biaya langganan tambahan dan tidak ada perantara berbayar.
 - **Konfigurasi Aktif (`~/.hermes/config.yaml`):**
   ```yaml
+  model:
+    provider: custom
+    default: deepseek-v4.1-flash-1017
   delegation:
-    provider: antigravity-subscription-directsdk
-    model: gemini-4-hydrogen
-    child_timeout_seconds: 300
-    max_concurrent_children: 3
+    provider: custom
+    model: deepseek-v4.1-flash-1017
   ```
 
-### 2. Multi-Model Fallback Chain (Free Tiers Active)
-Jika Gemini utama mengalami rate-limiting atau kendala koneksi, Hermes secara otomatis beralih ke rantai model cadangan free-tier tanpa menghentikan sesi obrolan:
-```bash
-# Cek status kesiapan rantai fallback
-hermes fallback list
-hermes fallback check
-```
-**Urutan rantai fallback aktif saat ini (Verified Free Tiers):**
-1. `gemini-3.8-flash` (Primary - Google DirectSDK)
-2. `groq / qwen/qwen3.8-27b` (Fallback #1 - Groq Ultra-Fast LPU ~530ms)
-3. `groq / openai/gpt-oss-20b` (Fallback #2 - Groq LPU ~750ms)
-4. `gemini / gemini-3.8-flash` (Fallback #3 - Google AI Studio Direct Key)
-5. `openrouter / nvidia/nemotron-3.5-lightning:free` (Fallback #4 - Fast Lightning Model ~1.4s)
-6. `openrouter / baidu/ernie-5.5-flash-preview:free` (Fallback #5 - Ernie 5.5 Flash ~1.6s)
+### 2. Multi-Model Fallback Chain
+Jika model utama gagal (rate limit, error 5xx, atau koneksi putus), Hermes otomatis pindah ke entri berikutnya tanpa memutus sesi obrolan.
 
-### 3. Utilitas Ekosistem Baru di Folder `scripts/`
+```bash
+hermes fallback list          # lihat urutan rantai
+hermes fallback check --live  # verifikasi auth dan latensi tiap entri
+```
+
+**Urutan rantai fallback aktif:**
+
+| # | Model | Provider | Peran |
+|---|---|---|---|
+| 1 | `deepseek-v4-flash` | custom | cadangan utama, kualitas setara |
+| 2 | `deepseek-v4.1-flash:fast` | custom | jalur cepat (~0.3s) |
+
+Tugas latar belakang (kompresi konteks, judul sesi, curator, triage) memakai `auxiliary.<task>.model` yang diarahkan ke varian `:fast` agar hemat kuota.
+
+### 3. Utilitas di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
 - **`wsl_workspace_manager.sh`**: Inspeksi cepat daftar repo git di WSL, status git, dan kesehatan RAM/disk WSL2.
 - **`windows_workspace_bridge.ps1`**: Launcher otomatis untuk membuka VS Code di Windows langsung ke workspace proyek WSL2.
 - **`install_skills.sh`**: Menginstal dan menautkan (symlink) custom skills dari repositori langsung ke `~/.hermes/skills/`.
 - **`install_plugins.sh`**: Menginstal dan menautkan (symlink) custom model-provider plugins dari repositori ke `~/.hermes/plugins/model-providers/`.
 
-### 4. Ekosistem Custom Skills (`skills/`)
+### 4. Custom Skills
 Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
 - **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
-- **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini — klasifikasi skill bundled vs custom, scan secret di working tree *dan* seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
+- **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini. Meliputi klasifikasi skill bundled vs custom, scan secret di working tree dan seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
 
 > **Backup konfigurasi:** `templates/hermes-config.yaml` adalah snapshot `~/.hermes/config.yaml` dengan field `dashboard.basic_auth.secret` dan `password_hash` sengaja **diredaksi** (repo ini publik). API key tidak pernah ikut karena config hanya menyimpan nama env (`*_api_key_env`). `SOUL.md` disimpan di root repo.
 
-### 5. Custom Model Provider Plugins (`plugins/model-providers/`)
+### 5. Custom Model Provider Plugins
 - **`groq`**: Plugin provider native untuk Groq Cloud inference engine (LPU ultra-low latency). Mengaktifkan dukungan langsung `hermes auth add groq` dan model Qwen/GPT/Llama dengan respons di bawah 800ms.
 
 Semua skills dan plugins di repositori ini langsung aktif di instalasi Hermes lokal via symbolic link (`symlink`).
 
 ---
 
-## 🎮 Manajemen Sesi & Ganti Model di Telegram
+## Manajemen Sesi dan Ganti Model
 
 ### 1. Manajemen Sesi
 - **`/new`** (atau **`/reset`**): Memulai sesi obrolan baru yang bersih (*fresh context window*). File memori dan skills tetap tersimpan utuh.
@@ -132,7 +152,7 @@ Semua skills dan plugins di repositori ini langsung aktif di instalasi Hermes lo
 
 ---
 
-## 🚀 Panduan Setup Cepat
+## Panduan Setup
 
 ### Langkah 1: Setup Telegram Gateway di WSL2
 ```bash
@@ -153,7 +173,7 @@ chmod +x scripts/install_systemd_services.sh
 
 ---
 
-## 🔮 Ide & Roadmap Pengembangan Baru untuk Repositori Ini
+## Roadmap
 
 Karena mode chat sudah rapi dan native, repositori ini bisa dikembangkan lebih jauh ke arah automasi tingkat tinggi:
 
@@ -166,5 +186,25 @@ Karena mode chat sudah rapi dan native, repositori ini bisa dikembangkan lebih j
 
 ---
 
-## 📄 Lisensi
+## Troubleshooting
+
+**Gateway mati setelah terminal ditutup.**
+Aktifkan linger supaya service bertahan tanpa sesi login:
+
+```bash
+sudo loginctl enable-linger $USER
+loginctl show-user $USER -p Linger   # harus Linger=yes
+```
+
+Kalau WSL masih ikut shutdown, tambahkan `[wsl2]` dan `vmIdleTimeout` di `C:\Users\<user>\.wslconfig`, lalu jalankan `wsl --shutdown`.
+
+**Voice note salah bahasa.**
+Set `stt.language` sesuai bahasa yang dipakai. Untuk istilah teknis, isi `stt.prompt` dengan daftar kata kunci agar transkrip lebih akurat.
+
+**Restart gateway.**
+Kirim `/restart` dari sesi chat. Menjalankan lifecycle command gateway dari dalam proses gateway itu sendiri akan diblokir oleh guard.
+
+---
+
+## Lisensi
 MIT License. Dibuat untuk ekosistem open-source Nous Research Hermes Agent.
