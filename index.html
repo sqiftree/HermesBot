@@ -6,9 +6,15 @@
 <title>FLIPRUN - Gravity Runner</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { height:100%; overflow:hidden; background:#08080f; font-family:"Segoe UI",system-ui,sans-serif; }
-  #wrap { position:relative; width:100%; height:100%; }
-  canvas { display:block; width:100%; height:100%; }
+  html, body {
+    height:100%; overflow:hidden; background:#08080f;
+    font-family:"Segoe UI",system-ui,sans-serif;
+    touch-action:none; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none;
+    position:fixed; inset:0; width:100%;
+  }
+  #wrap { position:fixed; inset:0; width:100%; height:100%; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
 
   #hud {
     position:absolute; inset:0; pointer-events:none;
@@ -104,6 +110,11 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resize);
+    window.visualViewport.addEventListener("scroll", resize);
+  }
   resize();
 
   // --- state ---
@@ -240,6 +251,9 @@
     flip();
   }
   window.addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }, { passive: false });
+  window.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  window.addEventListener("contextmenu", (e) => e.preventDefault());
+  window.addEventListener("gesturestart", (e) => e.preventDefault());
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); press(); }
     if (e.code === "Enter" && state !== S.PLAY) { e.preventDefault(); startGame(); }
