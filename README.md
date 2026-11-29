@@ -106,6 +106,9 @@ hermes fallback check
 Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
 - **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
+- **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini — klasifikasi skill bundled vs custom, scan secret di working tree *dan* seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
+
+> **Backup konfigurasi:** `templates/hermes-config.yaml` adalah snapshot `~/.hermes/config.yaml` dengan field `dashboard.basic_auth.secret` dan `password_hash` sengaja **diredaksi** (repo ini publik). API key tidak pernah ikut karena config hanya menyimpan nama env (`*_api_key_env`). `SOUL.md` disimpan di root repo.
 
 ### 5. Custom Model Provider Plugins (`plugins/model-providers/`)
 - **`groq`**: Plugin provider native untuk Groq Cloud inference engine (LPU ultra-low latency). Mengaktifkan dukungan langsung `hermes auth add groq` dan model Qwen/GPT/Llama dengan respons di bawah 800ms.
