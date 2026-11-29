@@ -1,5 +1,5 @@
-# Snapshot konfigurasi ~/.hermes/config.yaml (secret diredaksi).
-# Field diredaksi: basic_auth.secret, basic_auth.password_hash
+# Template konfigurasi ~/.hermes/config.yaml versi open-source (umum).
+# Isi provider, model, dan chat_id sesuai kebutuhan masing-masing.
 _config_version: 54
 database:
   journal_mode: wal
@@ -10,19 +10,17 @@ attachments:
   storage: hermes-home
 plugins:
   clone_timeout_seconds: 300
-  enabled:
-    - weixin
-    - antigravity-subscription-directsdk
+  enabled: []
 model:
-  provider: brogateway
-  default: bro/gemini-4-neon
+  provider: openrouter
+  default: google/gemini-2.5-flash
 kanban:
   review_dispatch: true
 cron:
   catch_up_missed: true
 terminal:
   backend: local
-  cwd: /home/vic/hermes-workspace
+  cwd: ~/hermes-workspace
   timeout: 180
   home_mode: auto
   docker_mount_cwd_to_workspace: false
@@ -170,8 +168,8 @@ code_execution:
   max_tool_calls: 50
 delegation:
   max_iterations: 60
-  provider: ariaseta
-  model: deepseek-v4.1-flash-1017
+  provider: ''
+  model: ''
 display:
   compact: false
   cleanup_progress: false
@@ -194,22 +192,14 @@ updates:
   check: true
   backup_keep: 5
   non_interactive_local_changes: stash
-providers:
-  nvidia:
-    base_url: https://integrate.api.nvidia.com/v1
-    api_mode: chat_completions
-    api_key_env: NVIDIA_API_KEY
-  ariaseta:
-    base_url: https://router.ariaseta.com/v1
-    api_mode: chat_completions
-    api_key_env: ARIASETA_API_KEY
+providers: {}
 api_server:
   enabled: true
   host: 0.0.0.0
   port: 8642
 dashboard:
   basic_auth:
-    username: vic
+    username: admin
     password_hash: REDACTED_use_hermes_dashboard_setup
     secret: REDACTED_use_hermes_dashboard_setup
 platforms:
@@ -217,45 +207,15 @@ platforms:
     enabled: true
     home_channel:
       platform: telegram
-      chat_id: '8095061547'
-      name: Yashif
-      user_id: '8095061547'
+      chat_id: ''
+      name: Home
+      user_id: ''
 onboarding:
   seen:
     busy_input_prompt: true
-_default_plugins_installed:
-  - weixin
-fallback_providers:
-  - provider: ariaseta
-    model: deepseek-v4-flash
-  - provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  - provider: brogateway
-    model: bro/grok-4.7
-auxiliary:
-  compression:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  title_generation:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-    model_upgrade_enabled: false
-  profile_describer:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  curator:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  triage_specifier:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  kanban_decomposer:
-    provider: ariaseta
-    model: deepseek-v4.1-flash:fast
-  background_review:
-    provider: ariaseta
-    model: deepseek-v4-flash
-    max_input_tokens: 40000
+_default_plugins_installed: []
+fallback_providers: []
+auxiliary: {}
 tool_output:
   max_bytes: 16000
 skills:
