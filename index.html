@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FLIPRUN - Gravity Runner</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:#08080f; font-family:"Segoe UI",system-ui,sans-serif; }
+  #wrap { position:relative; width:100%; height:100%; }
+  canvas { display:block; width:100%; height:100%; }
+
+  #hud {
+    position:absolute; inset:0; pointer-events:none;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:18px 22px; color:#e8f1ff; user-select:none;
+  }
+  .row { display:flex; justify-content:space-between; align-items:flex-start; }
+  #score { font-size:clamp(28px,7vw,52px); font-weight:800; letter-spacing:-1px; line-height:1;
+           text-shadow:0 0 24px rgba(90,200,255,.65); }
+  #best { font-size:clamp(11px,2.6vw,15px); opacity:.55; letter-spacing:2px; text-transform:uppercase; }
+  #hearts { display:flex; gap:7px; }
+  .heart { width:16px; height:16px; border-radius:4px; background:#ff4d6d;
+            box-shadow:0 0 12px rgba(255,77,109,.8); transition:.2s; }
+  .heart.off { background:#2a2a3a; box-shadow:none; }
+
+  #combo { position:absolute; left:50%; top:16%; transform:translateX(-50%);
+           font-size:clamp(16px,4vw,26px); font-weight:800; color:#7bffb0;
+           opacity:0; text-shadow:0 0 20px rgba(123,255,176,.8); }
+
+  .screen {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; gap:14px;
+    background:radial-gradient(circle at 50% 45%, rgba(20,26,48,.82), rgba(6,6,14,.96));
+    backdrop-filter:blur(3px); color:#fff; padding:24px; pointer-events:auto; cursor:pointer;
+  }
+  .screen.hidden { display:none; }
+  .screen h1 { font-size:clamp(34px,10vw,68px); font-weight:900; letter-spacing:-2px; line-height:.95;
+               background:linear-gradient(100deg,#5ac8ff,#a06bff 55%,#ff6b9d);
+               -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .screen p { font-size:clamp(13px,3.4vw,17px); opacity:.72; max-width:420px; line-height:1.6; }
+  .btn { margin-top:8px; padding:14px 34px; border-radius:999px; font-weight:800; font-size:clamp(14px,3.6vw,18px);
+         letter-spacing:1px; color:#06121f; background:linear-gradient(100deg,#5ac8ff,#7bffb0);
+         box-shadow:0 8px 30px rgba(90,200,255,.35); }
+  .hint { font-size:clamp(11px,2.8vw,13px); opacity:.45; letter-spacing:1px; }
+  #finalScore { font-size:clamp(40px,12vw,76px); font-weight:900; color:#5ac8ff;
+                text-shadow:0 0 40px rgba(90,200,255,.6); line-height:1; }
+  #newBest { color:#7bffb0; font-weight:800; letter-spacing:2px; font-size:13px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="row">
+      <div>
+        <div id="score">0</div>
+        <div id="best">BEST 0</div>
+      </div>
+      <div id="hearts"></div>
+    </div>
+    <div class="row"><div class="hint">TAP / SPACE untuk flip</div></div>
+  </div>
+  <div id="combo"></div>
+
+  <div class="screen" id="startScreen">
+    <h1>FLIPRUN</h1>
+    <p>Lari otomatis. Tap sekali untuk loncat ke langit-langit, tap lagi untuk jatuh ke lantai. Hindari balok, ambil orb, jangan sampai kehabisan nyawa.</p>
+    <div class="btn">MULAI</div>
+    <div class="hint">TAP DIMANA SAJA</div>
+  </div>
+
+  <div class="screen hidden" id="overScreen">
+    <div id="newBest" class="hidden">NEW BEST!</div>
+    <div id="finalScore">0</div>
+    <p id="overMsg">Kena balok.</p>
+    <div class="btn">ULANGI</div>
+    <div class="hint">TAP DIMANA SAJA</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const elScore = document.getElementById("score");
+  const elBest = document.getElementById("best");
+  const elHearts = document.getElementById("hearts");
+  const elCombo = document.getElementById("combo");
+  const startScreen = document.getElementById("startScreen");
+  const overScreen = document.getElementById("overScreen");
+  const elFinal = document.getElementById("finalScore");
+  const elOverMsg = document.getElementById("overMsg");
+  const elNewBest = document.getElementById("newBest");
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // --- state ---
+  const S = { MENU: 0, PLAY: 1, OVER: 2 };
+  let state = S.MENU;
+
+  const player = {
+    x: 120, y: 0, vy: 0, size: 26, gravDir: 1,
+    onSurface: false, invuln: 0, rot: 0, trail: []
+  };
+
+  let blocks = [];      // {x, y, w, h, side}
+  let orbs = [];        // {x, y, r, taken}
+  let particles = [];
+  let stars = [];
+
+  let speed = 420;          // px per second
+  let baseSpeed = 420;
+  let score = 0;
+  let hearts = 3;
+  // localStorage bisa diblokir di origin file://, jadi dibungkus aman
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let best = Number(store.get("fliprun_best") || 0);
+  let combo = 0, comboTimer = 0;
+  let shake = 0;
+  let nextBlockX = 0;
+  let nextOrbX = 0;
+  let lastSide = 1;
+  let elapsed = 0;
+  let flashMsg = "";
+
+  const GRAV = 5600;
+
+  function reset() {
+    player.x = Math.max(100, W * 0.2);
+    player.gravDir = 1;
+    player.y = H - 80 - player.size;
+    player.vy = 0;
+    player.onSurface = true;
+    player.invuln = 0;
+    player.rot = 0;
+    player.trail = [];
+    blocks = []; orbs = []; particles = [];
+    speed = baseSpeed = Math.max(360, Math.min(560, W * 0.55));
+    score = 0; hearts = 3; combo = 0; comboTimer = 0; shake = 0; elapsed = 0;
+    nextBlockX = W + 300;
+    nextOrbX = W + 380;
+    lastSide = 1;
+    elScore.textContent = "0";
+    elBest.textContent = "BEST " + best;
+    renderHearts();
+  }
+
+  function renderHearts() {
+    elHearts.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const d = document.createElement("div");
+      d.className = "heart" + (i < hearts ? "" : " off");
+      elHearts.appendChild(d);
+    }
+  }
+
+  // --- spawning ---
+  function spawnBlock() {
+    const gapBefore = Math.max(240, speed * 0.68);
+    const h = 55 + Math.random() * (H * 0.16);
+    const w = 34 + Math.random() * 22;
+    // alternate side so the player must flip back and forth
+    const side = lastSide === 1 ? -1 : 1;
+    lastSide = side;
+    const x = nextBlockX;
+    blocks.push({
+      x, w,
+      h,
+      side, // 1 = rises from floor, -1 = hangs from ceiling
+      y: side === 1 ? H - 60 - h : 60
+    });
+    nextBlockX = x + w + gapBefore + Math.random() * 90;
+  }
+
+  function spawnOrb() {
+    const inGap = Math.random() < 0.75;
+    orbs.push({
+      x: nextOrbX,
+      y: inGap ? H * (0.25 + Math.random() * 0.4) : H * (0.42 + Math.random() * 0.16),
+      r: 9, taken: false, pulse: Math.random() * Math.PI * 2
+    });
+    nextOrbX += 320 + Math.random() * 260;
+  }
+
+  // --- input ---
+  function flip() {
+    if (state !== S.PLAY) return;
+    player.gravDir *= -1;
+    player.onSurface = false;
+    for (let i = 0; i < 8; i++) burst(player.x + player.size / 2, player.y + player.size / 2, "#5ac8ff", 1.4);
+  }
+  function startGame() {
+    reset();
+    state = S.PLAY;
+    startScreen.classList.add("hidden");
+    overScreen.classList.add("hidden");
+    elNewBest.classList.add("hidden");
+  }
+  function gameOver() {
+    state = S.OVER;
+    if (score > best) { best = score; store.set("fliprun_best", String(best)); elNewBest.classList.remove("hidden"); }
+    elFinal.textContent = String(score);
+    elOverMsg.textContent = "Skor akhir " + score + ". Best " + best + ".";
+    overScreen.classList.remove("hidden");
+    elBest.textContent = "BEST " + best;
+  }
+
+  function burst(x, y, color, power) {
+    for (let i = 0; i < 3; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 260 * power,
+        vy: (Math.random() - 0.5) * 260 * power,
+        life: 0.5 + Math.random() * 0.4,
+        max: 0.9,
+        r: 2 + Math.random() * 3,
+        color
+      });
+    }
+  }
+
+  function press() {
+    if (state === S.MENU) { startGame(); return; }
+    if (state === S.OVER) { startGame(); return; }
+    flip();
+  }
+  window.addEventListener("pointerdown", (e) => { e.preventDefault(); press(); }, { passive: false });
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); press(); }
+    if (e.code === "Enter" && state !== S.PLAY) { e.preventDefault(); startGame(); }
+  });
+
+  // --- update ---
+  function update(dt) {
+    elapsed += dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 3.4);
+
+    // background stars drift
+    for (const st of stars) {
+      st.x -= (speed * 0.05 + st.par) * dt * 60 / 60;
+      if (st.x < -4) { st.x = W + 4; st.y = Math.random() * H; }
+    }
+
+    if (state !== S.PLAY) {
+      for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; }
+      particles = particles.filter(p => p.life > 0);
+      return;
+    }
+
+    speed = baseSpeed + Math.min(340, elapsed * 11);
+    score = Math.floor(elapsed * 10 * (1 + combo * 0.05));
+
+    // gravity flip physics
+    player.vy += GRAV * player.gravDir * dt;
+    player.y += player.vy * dt;
+
+    const ceiling = 60;
+    const floor = H - 60 - player.size;
+    if (player.y >= floor) { player.y = floor; player.vy = 0; player.gravDir = 1; }
+    if (player.y <= ceiling) { player.y = ceiling; player.vy = 0; player.gravDir = -1; }
+    player.onSurface = (player.y >= floor - 0.5 || player.y <= ceiling + 0.5);
+    player.rot += dt * (player.gravDir > 0 ? 2.2 : -2.2);
+
+    player.trail.push({ x: player.x, y: player.y, life: 0.28 });
+    if (player.trail.length > 16) player.trail.shift();
+    for (const t of player.trail) t.life -= dt;
+
+    if (player.invuln > 0) player.invuln -= dt;
+
+    // scroll world
+    const dx = speed * dt;
+    nextBlockX -= dx;
+    nextOrbX -= dx;
+    for (const b of blocks) b.x -= dx;
+    for (const o of orbs) { o.x -= dx; o.pulse += dt * 3; }
+
+    // spawn
+    while (nextBlockX < W + 220) spawnBlock();
+    while (nextOrbX < W + 280) spawnOrb();
+
+    // cull
+    blocks = blocks.filter(b => b.x + b.w > -80);
+    orbs = orbs.filter(o => o.x > -60 && !o.taken);
+
+    // collisions: blocks
+    const px = player.x, py = player.y, ps = player.size;
+    for (const b of blocks) {
+      if (px + ps > b.x && px < b.x + b.w) {
+        const hitY = b.side === 1 ? (py + ps > b.y) : (py < b.y + b.h);
+        if (hitY && player.invuln <= 0) {
+          hearts--;
+          renderHearts();
+          player.invuln = 1.6;
+          combo = 0; comboTimer = 0;
+          shake = 1;
+          for (let i = 0; i < 14; i++) burst(px + ps / 2, py + ps / 2, "#ff4d6d", 1.9);
+          if (hearts <= 0) { gameOver(); return; }
+        }
+      }
+    }
+
+    // collisions: orbs
+    for (const o of orbs) {
+      const cx = px + ps / 2, cy = py + ps / 2;
+      if (!o.taken && Math.hypot(cx - o.x, cy - o.y) < o.r + ps / 2) {
+        o.taken = true;
+        combo++;
+        comboTimer = 4;
+        score += 25 * combo;
+        for (let i = 0; i < 12; i++) burst(o.x, o.y, "#7bffb0", 1.5);
+        flashCombo();
+      }
+    }
+
+    if (combo > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) { combo = 0; elCombo.style.opacity = 0; }
+    }
+
+    for (const p of particles) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.life -= dt;
+    }
+    particles = particles.filter(p => p.life > 0);
+
+    elScore.textContent = String(score);
+  }
+
+  let comboTween = 0;
+  function flashCombo() {
+    if (combo < 2) return;
+    elCombo.textContent = "x" + combo + " COMBO";
+    elCombo.style.opacity = 1;
+    comboTween = 1;
+  }
+
+  function draw() {
+    // background
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0b1026");
+    g.addColorStop(0.5, "#0a0a16");
+    g.addColorStop(1, "#120c1e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // stars
+    for (const st of stars) {
+      ctx.globalAlpha = st.a;
+      ctx.fillStyle = "#9fd4ff";
+      ctx.fillRect(st.x, st.y, st.s, st.s);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * 14 * shake, (Math.random() - 0.5) * 14 * shake);
+    }
+
+    // floor and ceiling
+    const surf = ctx.createLinearGradient(0, H - 60, 0, H);
+    surf.addColorStop(0, "#1b2b52");
+    surf.addColorStop(1, "#0a1224");
+    ctx.fillStyle = surf;
+    ctx.fillRect(0, H - 60, W, 60);
+    ctx.fillStyle = surf;
+    ctx.fillRect(0, 0, W, 60);
+
+    ctx.strokeStyle = "rgba(90,200,255,.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, H - 60); ctx.lineTo(W, H - 60); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 60); ctx.lineTo(W, 60); ctx.stroke();
+
+    // blocks
+    for (const b of blocks) {
+      const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      grad.addColorStop(0, "#ff6b9d");
+      grad.addColorStop(1, "#b02a63");
+      ctx.fillStyle = grad;
+      const r = 6;
+      roundRect(b.x, b.y, b.w, b.h, r);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,150,190,.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // orbs
+    for (const o of orbs) {
+      const pulse = 1 + Math.sin(o.pulse) * 0.12;
+      const rg = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, o.r * 2.4 * pulse);
+      rg.addColorStop(0, "rgba(123,255,176,.95)");
+      rg.addColorStop(0.4, "rgba(123,255,176,.35)");
+      rg.addColorStop(1, "rgba(123,255,176,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 2.4 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#d8ffe8";
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 0.55, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // player trail
+    for (let i = 0; i < player.trail.length; i++) {
+      const t = player.trail[i];
+      if (t.life <= 0) continue;
+      const a = Math.max(0, t.life / 0.28) * 0.35 * (i / player.trail.length);
+      ctx.fillStyle = "rgba(90,200,255," + a.toFixed(3) + ")";
+      const s = player.size * (0.4 + i / player.trail.length * 0.5);
+      roundRect(t.x + (player.size - s) / 2, t.y + (player.size - s) / 2, s, s, 6);
+      ctx.fill();
+    }
+
+    // player
+    if (state !== S.OVER) {
+      const blink = player.invuln > 0 && Math.floor(player.invuln * 12) % 2 === 0;
+      ctx.save();
+      ctx.translate(player.x + player.size / 2, player.y + player.size / 2);
+      if (player.gravDir < 0) ctx.rotate(Math.PI);
+      ctx.rotate(Math.sin(player.rot) * 0.08);
+      ctx.globalAlpha = blink ? 0.35 : 1;
+      const pg = ctx.createLinearGradient(-player.size / 2, -player.size / 2, player.size / 2, player.size / 2);
+      pg.addColorStop(0, "#7bffb0");
+      pg.addColorStop(1, "#5ac8ff");
+      ctx.fillStyle = pg;
+      ctx.shadowColor = "rgba(90,200,255,.9)";
+      ctx.shadowBlur = 22;
+      roundRect(-player.size / 2, -player.size / 2, player.size, player.size, 7);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(6,18,31,.9)";
+      ctx.fillRect(-5, -4, 3, 5);
+      ctx.fillRect(3, -4, 3, 5);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // speed meter
+    const pct = Math.min(1, (speed - baseSpeed) / 340);
+    ctx.fillStyle = "rgba(255,255,255,.07)";
+    ctx.fillRect(0, H - 6, W, 6);
+    const mg = ctx.createLinearGradient(0, 0, W, 0);
+    mg.addColorStop(0, "#5ac8ff");
+    mg.addColorStop(1, "#ff6b9d");
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, H - 6, W * pct, 6);
+  }
+
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // stars init
+  for (let i = 0; i < 90; i++) {
+    stars.push({
+      x: Math.random() * W, y: Math.random() * H,
+      s: Math.random() < 0.85 ? 1 : 2,
+      a: 0.15 + Math.random() * 0.5,
+      par: Math.random() * 6
+    });
+  }
+
+  reset();
+  renderHearts();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
