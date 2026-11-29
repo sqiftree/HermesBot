@@ -39,4 +39,6 @@ Full command set, regexes, and pitfalls: `references/profile-repo-sync-audit.md`
 - `Path.rglob()` does not descend into symlinked skill dirs, so an audit built on it reports "0 custom skills" and misses exactly the ones already synced. Walk with `iterdir()` + `is_symlink()`.
 - A scanner that reads only the working tree misses anything committed then deleted; commit messages boasting an "active key" are a hint to scan history.
 - The bot and the native gateway read differently-named allow-list variables from different files; that mismatch is expected, do not "fix" it.
-- Duplicate or typo'd YAML keys (`model.deafault` beside `model.default`) load without error; report them, and never assume the typo'd one is live.
+- Duplicate or typo'd YAML keys (`model.deafault` beside `model.default`) load without error; report them, never assume the typo'd one is live, and fix the live file with a byte-backup first before touching the committed copy.
+- Writing a commit message through a heredoc fails when the text contains `&` (the terminal guard reads it as backgrounding). Use repeated `-m` flags for the commit message instead.
+- After `install_skills.sh` re-links skills (`rm -rf` then symlink), the `skill_manage` tool can report "not found in active profile" while the CLI still lists them. Edit the repo copy of the SKILL.md directly and refresh with a new session; `hermes skills list` is the reliable check.
