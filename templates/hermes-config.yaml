@@ -152,6 +152,7 @@ platform_toolsets:
     - hermes-qqbot
 stt:
   enabled: true
+  provider: local
   local:
     model: base
     language: id
