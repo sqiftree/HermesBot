@@ -9,7 +9,7 @@ Menghubungkan satu instance Hermes Agent di WSL2 Ubuntu ke Telegram dan Hermes D
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-**Isi cepat:** [Arsitektur](#arsitektur-sistem) · [Struktur repo](#struktur-direktori) · [Port](#pembagian-port) · [Setup](#panduan-setup) · [Skills & plugins](#ekosistem-skills-dan-plugins)
+**Isi cepat:** [Arsitektur](#arsitektur-sistem) · [Struktur repo](#struktur-direktori) · [Port](#pembagian-port) · [Setup](#panduan-setup) · [Skills](#4-custom-skills) · [Troubleshooting](#troubleshooting)
 
 ---
 
