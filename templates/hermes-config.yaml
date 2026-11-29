@@ -11,20 +11,18 @@ attachments:
 plugins:
   clone_timeout_seconds: 300
   enabled:
-  - weixin
-  disabled: []
+    - weixin
+    - antigravity-subscription-directsdk
 model:
-  provider: custom
-  base_url: https://router.ariaseta.com/v1
-  api_mode: chat_completions
-  default: deepseek-v4-flash
+  provider: brogateway
+  default: bro/gemini-4-neon
 kanban:
   review_dispatch: true
 cron:
   catch_up_missed: true
 terminal:
   backend: local
-  cwd: ~/hermes-workspace
+  cwd: /home/vic/hermes-workspace
   timeout: 180
   home_mode: auto
   docker_mount_cwd_to_workspace: false
@@ -39,7 +37,7 @@ browser:
   inactivity_timeout: 120
 tool_loop_guardrails:
   warnings_enabled: true
-  hard_stop_enabled: false
+  hard_stop_enabled: true
   non_interactive_hard_stop_enabled: true
   warn_after:
     exact_failure: 2
@@ -55,27 +53,29 @@ compression:
   progress_notices: false
   threshold: 0.5
   codex_gpt55_autoraise: true
-  target_ratio: 0.2
-  protect_last_n: 20
+  target_ratio: 0.15
+  protect_last_n: 12
   min_tail_user_messages: 1
   max_attempts: 3
   codex_app_server_auto: native
   codex_responses_native: false
-  codex_responses_compact_threshold: null
+  codex_responses_compact_threshold:
   protect_first_n: 3
   idle_compact_after_seconds: 0
   hygiene_max_turn_hold_seconds: 10
-  proactive_prune_tokens: 0
+  proactive_prune_tokens: 35000
   proactive_prune_min_result_chars: 8000
   proactive_prune_min_reclaim_tokens: 4096
+  threshold_tokens: 70000
+  hygiene_hard_message_limit: 1000
 memory:
   memory_enabled: true
   user_profile_enabled: true
   prefetch_spill_enabled: false
   memory_char_limit: 2200
   user_char_limit: 1375
-  nudge_interval: 10
-max_concurrent_sessions: null
+  nudge_interval: 50
+max_concurrent_sessions:
 group_sessions_per_user: true
 hosted_rooms:
   discussion:
@@ -83,10 +83,8 @@ hosted_rooms:
     max_messages: 10
 streaming:
   enabled: false
-skills:
-  creation_nudge_interval: 15
 agent:
-  max_turns: 500
+  max_turns: 150
   reasoning_effort: medium
   service_tier: ''
   fast_auto_seconds: 60
@@ -95,7 +93,7 @@ agent:
 gateway:
   unmanaged_idle_exit_seconds: 600
   signal_interrupt_grace_timeout: 1
-  service_install_choice: null
+  service_install_choice:
   delivery_ledger: true
   platform_connect_timeout: 30
   loop_watchdog: true
@@ -139,36 +137,40 @@ gateway:
     history_tool_output_max_chars: 0
 platform_toolsets:
   cli:
-  - hermes-cli
+    - hermes-cli
   telegram:
-  - hermes-telegram
+    - hermes-telegram
   discord:
-  - hermes-discord
+    - hermes-discord
   whatsapp:
-  - hermes-whatsapp
+    - hermes-whatsapp
   slack:
-  - hermes-slack
+    - hermes-slack
   signal:
-  - hermes-signal
+    - hermes-signal
   qqbot:
-  - hermes-qqbot
+    - hermes-qqbot
 stt:
   enabled: true
   local:
     model: base
-  language: en
+    language: id
+  language: id
   openai:
     model: whisper-1
     language: ''
     timeout: 60
     max_retries: 1
+  groq:
+    model: whisper-large-v3
+  prompt: 'Rapat bisnis dalam bahasa Indonesia. Istilah umum: penawaran harga, jadwal instalasi, kontrak kerja sama, revisi pasal pembayaran, tindak lanjut, klien, proyek, meeting, deadline.'
 code_execution:
   timeout: 300
   max_tool_calls: 50
 delegation:
-  max_iterations: 250
-  provider: antigravity-subscription-directsdk
-  model: gemini-4-hydrogen
+  max_iterations: 60
+  provider: ariaseta
+  model: deepseek-v4.1-flash-1017
 display:
   compact: false
   cleanup_progress: false
@@ -212,13 +214,48 @@ dashboard:
 platforms:
   telegram:
     enabled: true
+    home_channel:
+      platform: telegram
+      chat_id: '8095061547'
+      name: Yashif
+      user_id: '8095061547'
 onboarding:
   seen:
     busy_input_prompt: true
 _default_plugins_installed:
-- weixin
+  - weixin
 fallback_providers:
-- provider: antigravity-subscription-directsdk
-  model: claude-sonnet-4-6
-- provider: antigravity-subscription-directsdk
-  model: gpt-oss-120b-medium
+  - provider: ariaseta
+    model: deepseek-v4-flash
+  - provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  - provider: brogateway
+    model: bro/grok-4.7
+auxiliary:
+  compression:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  title_generation:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+    model_upgrade_enabled: false
+  profile_describer:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  curator:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  triage_specifier:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  kanban_decomposer:
+    provider: ariaseta
+    model: deepseek-v4.1-flash:fast
+  background_review:
+    provider: ariaseta
+    model: deepseek-v4-flash
+    max_input_tokens: 40000
+tool_output:
+  max_bytes: 16000
+skills:
+  creation_nudge_interval: 80

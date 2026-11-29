@@ -1,0 +1,5 @@
+name: brogateway-provider
+kind: model-provider
+version: 1.0.0
+description: Brogateway (PaceRouter) — unified OpenAI-compatible gateway
+author: Yashif
