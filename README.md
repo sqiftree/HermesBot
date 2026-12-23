@@ -56,14 +56,21 @@ HermesBot/
 ├── skills/                       # Custom skills (ditautkan ke ~/.hermes/skills)
 │   ├── hermes-gateway-ops/
 │   ├── hermes-profile-repo-sync/
+│   ├── hermes-wsl2-runtime-ops/
 │   └── wsl-desktop-media/
 ├── plugins/model-providers/groq/ # Provider plugin Groq
 ├── scripts/
 │   ├── hermes-gateway.service       # Service systemd untuk Telegram Gateway
 │   ├── hermes-dashboard.service     # Service systemd untuk Dashboard Backend (:9120)
+│   ├── hermes-tele-bot.service      # Service systemd bot Python lama (jalur legacy)
 │   ├── install_systemd_services.sh  # Script instalasi & aktivasi autostart service
+│   ├── install_skills.sh            # Tautkan custom skills ke ~/.hermes/skills/
+│   ├── install_plugins.sh           # Tautkan plugin provider ke ~/.hermes/plugins/
+│   ├── notify_telegram.sh           # Kirim notifikasi proaktif ke Telegram
 │   ├── start_wsl_dashboard.sh       # Runner manual dashboard backend
 │   ├── launch_hermes_desktop_wsl.ps1# Launcher helper untuk Windows PowerShell
+│   ├── windows_workspace_bridge.ps1 # Buka VS Code Windows ke workspace WSL2
+│   ├── wsl_workspace_manager.sh     # Inspeksi repo git dan kesehatan RAM/disk WSL2
 │   ├── setup_wsl_hermes.sh          # Setup otomatis environment WSL2
 │   └── capture_screen.sh           # Helper screenshot desktop Windows dari WSL
 └── legacy/                      # Arsip riset custom Python bot bridge (bot.py, tests, dll)
@@ -125,6 +132,7 @@ Tugas latar belakang (kompresi konteks, judul sesi, curator, triage) memakai `au
 ### 4. Custom Skills
 Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
 - **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
+- **`hermes-wsl2-runtime-ops`**: Diagnosis gateway mati setelah jendela Windows ditutup, termasuk keepalive `wsl.exe` di Startup, pemeriksaan `Linger`, dan batas `vmIdleTimeout` di `.wslconfig`.
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
 - **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini. Meliputi klasifikasi skill bundled vs custom, scan secret di working tree dan seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
 
