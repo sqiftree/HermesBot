@@ -73,10 +73,13 @@ HermesBot/
 │   ├── wsl_workspace_manager.sh     # Inspeksi repo git dan kesehatan RAM/disk WSL2
 │   ├── setup_wsl_hermes.sh          # Setup otomatis environment WSL2
 │   └── capture_screen.sh           # Helper screenshot desktop Windows dari WSL
-└── legacy/                      # Arsip riset custom Python bot bridge (bot.py, tests, dll)
+├── custom_bridge/                # Bridge Python mandiri (bot.py, run.sh, sessions, formatting)
+├── tests/                        # Unit test modul bridge (pytest)
+├── models.json                   # Katalog model untuk bridge Python
+└── legacy/                       # Catatan arsip riset saat migrasi ke gateway native
 ```
 
-> **Catatan:** Riset awal berupa custom Python bridge (`bot.py`, `models.json`, `run.sh`, `tests/`) diarsipkan di `legacy/` dan tetap tersedia lewat riwayat Git. Jalur utama sekarang memakai mode native Hermes yang tersinkron langsung ke Hermes Desktop.
+> **Catatan:** Kode custom Python bridge ada di `custom_bridge/` (dijalankan lewat `custom_bridge/run.sh`) dengan unit test di `tests/` dan katalog model di `models.json`. Folder `legacy/` hanya menyimpan catatan riset saat migrasi. Jalur utama sekarang memakai mode native Hermes yang tersinkron langsung ke Hermes Desktop.
 
 ---
 
