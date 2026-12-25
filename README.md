@@ -125,10 +125,9 @@ Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *re
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
 - **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini. Meliputi klasifikasi skill bundled vs custom, scan secret di working tree dan seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
 
-> **Template konfigurasi:** `templates/hermes-config.yaml` adalah titik awal umum. Ganti provider, model, path, dan nilai platform sesuai instalasimu. Jangan memakai template sebagai snapshot konfigurasi pribadi.
-
 ### 5. Custom Model Provider Plugins
-- **`groq`**: Plugin provider untuk Groq Cloud. Daftar model dan kompatibilitas dapat berubah mengikuti layanan.
+
+Repositori ini menyertakan plugin provider open-source yang ada di folder `plugins/model-providers/`. Lihat README masing-masing plugin untuk syarat penggunaan. Provider, model, kredensial, dan endpoint pilihan pengguna tidak disimpan di repo ini.
 
 Semua skills dan plugins di repositori ini langsung aktif di instalasi Hermes lokal via symbolic link (`symlink`).
 
