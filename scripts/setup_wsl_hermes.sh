@@ -91,29 +91,17 @@ if yaml is not None:
     model = data.setdefault("model", {})
     if isinstance(model, dict):
         if model.get("provider") in (None, "", "auto", "antigravity"):
-            # Disamakan dengan profil live: custom router (ariaseta) + deepseek-v4-flash
-            model["provider"] = "custom"
-            model["base_url"] = "https://router.ariaseta.com/v1"
-            model["api_mode"] = "chat_completions"
-            model["default"] = "deepseek-v4-flash"
-        if model.get("provider") != "openrouter" and model.get("provider") != "custom":
+            # Biarkan Hermes memakai pemilihan provider/model yang dikonfigurasi pengguna.
+            model.pop("provider", None)
+            model.pop("base_url", None)
+            model.pop("api_mode", None)
+            model.pop("default", None)
+        if model.get("provider") not in ("openrouter", "custom"):
             model.pop("base_url", None)
     term = data.setdefault("terminal", {})
     if isinstance(term, dict):
         term.setdefault("backend", "local")
         term["cwd"] = workspace
-    providers = data.setdefault("providers", {})
-    if isinstance(providers, dict):
-        ariaseta = providers.setdefault("ariaseta", {})
-        if isinstance(ariaseta, dict):
-            ariaseta.setdefault("base_url", "https://router.ariaseta.com/v1")
-            ariaseta.setdefault("api_mode", "chat_completions")
-            ariaseta.setdefault("api_key_env", "ARIASETA_API_KEY")
-        nvidia = providers.setdefault("nvidia", {})
-        if isinstance(nvidia, dict):
-            nvidia.setdefault("base_url", "https://integrate.api.nvidia.com/v1")
-            nvidia.setdefault("api_mode", "chat_completions")
-            nvidia.setdefault("api_key_env", "NVIDIA_API_KEY")
     gateway = data.setdefault("gateway", {})
     if isinstance(gateway, dict):
         gateway.setdefault("enabled", True)

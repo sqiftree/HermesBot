@@ -96,34 +96,20 @@ HermesBot/
 
 ### 1. Bagaimana Sub-Agent Bekerja?
 Hermes memiliki native tool `delegate_task` yang mampu melahirkan subagent mandiri:
-- **Pembagian Peran:** Agent utama menangani sesi obrolan dan pemanggilan tool, sedangkan tugas turunan (riset paralel, review, atau audit) didelegasikan ke subagent lewat tool `delegate_task`.
-- **Provider:** Seluruh stack berjalan di satu provider `custom` (router OpenAI-compatible), jadi tidak ada biaya langganan tambahan dan tidak ada perantara berbayar.
-- **Konfigurasi Aktif (`~/.hermes/config.yaml`):**
-  ```yaml
-  model:
-    provider: custom
-    default: deepseek-v4.1-flash-1017
-  delegation:
-    provider: custom
-    model: deepseek-v4.1-flash-1017
-  ```
+- **Pembagian Peran:** Agent utama menangani sesi obrolan dan pemanggilan tool, sedangkan tugas turunan seperti riset paralel, review, atau audit dapat didelegasikan ke subagent lewat tool `delegate_task`.
+- **Konfigurasi:** Provider dan model dapat dipilih sesuai layanan, akses, dan kebutuhan pengguna. Gunakan konfigurasi lokal Hermes sebagai sumber kebenaran; jangan menyalin konfigurasi akun tertentu ke repo ini.
 
 ### 2. Multi-Model Fallback Chain
-Jika model utama gagal (rate limit, error 5xx, atau koneksi putus), Hermes otomatis pindah ke entri berikutnya tanpa memutus sesi obrolan.
+Hermes mendukung fallback agar tugas dapat beralih ke entri berikutnya bila model utama gagal. Ketersediaan dan sintaks dapat berbeda antarversi Hermes.
 
 ```bash
 hermes fallback list          # lihat urutan rantai
 hermes fallback check --live  # verifikasi auth dan latensi tiap entri
 ```
 
-**Urutan rantai fallback aktif:**
+Atur provider, model, dan urutan fallback sendiri berdasarkan layanan yang dikonfigurasi. Dokumentasi ini tidak menetapkan stack atau profil pribadi tertentu. Tugas latar belakang dapat memakai model auxiliary yang dipilih di konfigurasi lokal.
 
-| # | Model | Provider | Peran |
-|---|---|---|---|
-| 1 | `deepseek-v4-flash` | custom | cadangan utama, kualitas setara |
-| 2 | `deepseek-v4.1-flash:fast` | custom | jalur cepat (~0.3s) |
-
-Tugas latar belakang (kompresi konteks, judul sesi, curator, triage) memakai `auxiliary.<task>.model` yang diarahkan ke varian `:fast` agar hemat kuota.
+Gunakan `templates/hermes-config.yaml` sebagai titik awal, lalu tinjau dan sesuaikan field yang sudah terisi sebelum menjalankan Hermes. Template dapat memuat pilihan contoh yang perlu diganti.
 
 ### 3. Utilitas di Folder `scripts/`
 - **`notify_telegram.sh`**: Mengirim notifikasi proaktif/alert beserta lampiran file/log langsung ke Telegram ketika build, test, atau cron task selesai.
@@ -134,15 +120,14 @@ Tugas latar belakang (kompresi konteks, judul sesi, curator, triage) memakai `au
 
 ### 4. Custom Skills
 Repositori ini dilengkapi custom skills open-source yang terintegrasi secara *real-time* dengan Hermes Agent:
-- **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port (9120 dashboard vs 8642 API), audit service systemd, dan pengecekan fallback multi-model.
+- **`hermes-gateway-ops`**: Prosedural manajemen native Telegram gateway, resolusi port, audit service, dan pemeriksaan link yang dikonfigurasi.
 - **`hermes-wsl2-runtime-ops`**: Diagnosis gateway mati setelah jendela Windows ditutup, termasuk keepalive `wsl.exe` di Startup, pemeriksaan `Linger`, dan batas `vmIdleTimeout` di `.wslconfig`.
 - **`wsl-desktop-media`**: Otomasi pengambilan screenshot layar Windows dari WSL2 serta pengolahan gambar otomatis untuk pengiriman media ke Telegram.
 - **`hermes-profile-repo-sync`**: Audit dan sinkronisasi profil `~/.hermes` dengan repo ini. Meliputi klasifikasi skill bundled vs custom, scan secret di working tree dan seluruh history git, serta keputusan apa yang aman di-commit ke repo publik.
 
-> **Backup konfigurasi:** `templates/hermes-config.yaml` adalah snapshot `~/.hermes/config.yaml` dengan field `dashboard.basic_auth.secret` dan `password_hash` sengaja **diredaksi** (repo ini publik). API key tidak pernah ikut karena config hanya menyimpan nama env (`*_api_key_env`). `SOUL.md` disimpan di root repo.
-
 ### 5. Custom Model Provider Plugins
-- **`groq`**: Plugin provider native untuk Groq Cloud inference engine (LPU ultra-low latency). Mengaktifkan dukungan langsung `hermes auth add groq` dan model Qwen/GPT/Llama dengan respons di bawah 800ms.
+
+Repositori ini menyertakan plugin provider open-source yang ada di folder `plugins/model-providers/`. Lihat README masing-masing plugin untuk syarat penggunaan. Provider, model, kredensial, dan endpoint pilihan pengguna tidak disimpan di repo ini.
 
 Semua skills dan plugins di repositori ini langsung aktif di instalasi Hermes lokal via symbolic link (`symlink`).
 
