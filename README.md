@@ -68,7 +68,7 @@ HermesBot/
 │   ├── install_plugins.sh           # Tautkan plugin provider ke ~/.hermes/plugins/
 │   ├── notify_telegram.sh           # Kirim notifikasi proaktif ke Telegram
 │   ├── start_wsl_dashboard.sh       # Runner manual dashboard backend
-│   ├── launch_hermes_desktop_wsl.ps1# Launcher helper untuk Windows PowerShell
+│   ├── launch_hermes_desktop_wsl.ps1 # Launcher helper untuk Windows PowerShell
 │   ├── windows_workspace_bridge.ps1 # Buka VS Code Windows ke workspace WSL2
 │   ├── wsl_workspace_manager.sh     # Inspeksi repo git dan kesehatan RAM/disk WSL2
 │   ├── setup_wsl_hermes.sh          # Setup otomatis environment WSL2
@@ -76,7 +76,8 @@ HermesBot/
 ├── custom_bridge/                # Bridge Python mandiri (bot.py, run.sh, sessions, formatting)
 ├── tests/                        # Unit test modul bridge (pytest)
 ├── models.json                   # Katalog model untuk bridge Python
-└── legacy/                       # Catatan arsip riset saat migrasi ke gateway native
+├── legacy/                       # Catatan arsip riset saat migrasi ke gateway native
+└── pyproject.toml                # Metadata paket Python dan konfigurasi pytest
 ```
 
 > **Catatan:** Kode custom Python bridge ada di `custom_bridge/` (dijalankan lewat `custom_bridge/run.sh`) dengan unit test di `tests/` dan katalog model di `models.json`. Folder `legacy/` hanya menyimpan catatan riset saat migrasi. Jalur utama sekarang memakai mode native Hermes yang tersinkron langsung ke Hermes Desktop.
