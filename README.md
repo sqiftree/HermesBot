@@ -9,7 +9,7 @@ Menghubungkan satu instance Hermes Agent di WSL2 Ubuntu ke Telegram dan Hermes D
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-**Isi cepat:** [Arsitektur](#arsitektur-sistem) · [Struktur repo](#struktur-direktori) · [Port](#pembagian-port) · [Setup](#panduan-setup) · [Skills](#4-custom-skills) · [Troubleshooting](#troubleshooting)
+**Isi cepat:** [Arsitektur](#arsitektur-sistem) · [Struktur repo](#struktur-direktori) · [Port](#pembagian-port) · [Setup](#panduan-setup) · [Skills](#4-custom-skills) · [Test](#menjalankan-unit-test) · [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -167,6 +167,25 @@ Masukkan token dari [@BotFather](https://t.me/BotFather).
 chmod +x scripts/install_systemd_services.sh
 ./scripts/install_systemd_services.sh
 ```
+
+---
+
+## Menjalankan Unit Test
+
+Unit test bridge Python ada di `tests/` dan memakai pytest, yang dideklarasikan sebagai extra `dev` di `pyproject.toml`.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install pytest httpx pyyaml python-dotenv
+pytest tests -q
+```
+
+Konfigurasi `testpaths` dan `pythonpath` dibaca langsung dari `pyproject.toml`, jadi `custom_bridge/` sudah ada di jalur impor dan `PYTHONPATH` tidak perlu disetel manual.
+
+`pip install -e ".[dev]"` belum bisa dipakai: `pyproject.toml` tidak mendeklarasikan paket mana yang dibangun, jadi setuptools menolak karena menemukan banyak direktori tingkat atas (`legacy`, `skills`, `plugins`, `custom_bridge`, dan lainnya). Selama itu belum dirapikan, pasang dependensi tes langsung seperti di atas.
+
+Satu jebakan: `test_security_path_guards` memakai `tmp_path` sebagai home palsu. Kalau `TMPDIR` menunjuk ke dalam `~/.hermes` (misalnya saat tes dijalankan dari direktori sementara Hermes), path uji ikut terbaca sebagai jalur sensitif dan tes gagal walau kodenya benar. Jalankan `TMPDIR=/tmp pytest tests -q` untuk menghindari kasus itu.
 
 ---
 
