@@ -82,7 +82,7 @@ WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "base").strip() or "base"
 
 SESSIONS_FILE = BASE_DIR / "sessions.json"
 DOWNLOADS_DIR = _safe_mkdir(BASE_DIR / "downloads")
-MODELS_FILE = BASE_DIR / "models.json"
+MODELS_FILE = BASE_DIR.parent / "models.json"
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 
