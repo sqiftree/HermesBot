@@ -183,7 +183,7 @@ pytest tests -q
 
 Konfigurasi `testpaths` dan `pythonpath` dibaca langsung dari `pyproject.toml`, jadi `custom_bridge/` sudah ada di jalur impor dan `PYTHONPATH` tidak perlu disetel manual.
 
-`pip install -e ".[dev]"` sudah bisa dipakai. `pyproject.toml` kini punya `[build-system]` dan `[tool.setuptools] packages = ["custom_bridge"]`, jadi setuptools tidak lagi menebak paket dari banyak direktori tingkat atas (`legacy`, `skills`, `plugins`, dan lainnya). Perintah itu ikut memasang dependensi runtime yang berat (faster-whisper, av), jadi kalau cuma mau menjalankan tes, cara ringkas di atas lebih cepat.
+`pip install -e ".[dev]"` sudah bisa dipakai. `pyproject.toml` kini punya `[build-system]` dan `[tool.setuptools] packages = ["custom_bridge"]`, jadi setuptools tidak lagi menebak paket dari banyak direktori tingkat atas (`legacy`, `skills`, `plugins`, dan lainnya). Perintah itu ikut memasang dependensi runtime yang berat (faster-whisper, av), jadi kalau cuma mau menjalankan tes, cara ringkas di atas lebih cepat. Instalasi penuh sudah dicoba di venv 3.12 kosong pada 2 Januari 2027: `pip install -e ".[dev]"` menarik av 13.1.0, ctranslate2 4.9.5, faster-whisper 1.2.1, dan pytest 9.2.0 tanpa konflik, lalu `pytest tests -q` lulus 9 tes.
 
 Satu jebakan: `test_security_path_guards` memakai `tmp_path` sebagai home palsu. Kalau `TMPDIR` menunjuk ke dalam `~/.hermes` (misalnya saat tes dijalankan dari direktori sementara Hermes), path uji ikut terbaca sebagai jalur sensitif dan tes gagal walau kodenya benar. Jalankan `TMPDIR=/tmp pytest tests -q` untuk menghindari kasus itu.
 
